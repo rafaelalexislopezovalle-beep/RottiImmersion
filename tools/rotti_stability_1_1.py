@@ -28,7 +28,7 @@ def add(p,content):
 s=read(export)
 start=s.index("    public static synchronized void importBackup(")
 changes[export]=s[:start]+'''    public static synchronized void importBackup(Uri inputUri, Context context) throws IOException {
-        de.danoeh.antennapod.storage.database.RottiDatabaseImport.stage(context, inputUri);
+        de.danoeh.antennapod.storage.database.RottiDatabaseImport.stage(context, inputUri, context.getString(R.string.import_no_downgrade));
     }
 }
 '''
@@ -78,10 +78,13 @@ public final class RottiDatabaseImport {
         }
     }
 
-    private static void validate(File file) throws IOException {
+    private static void validate(File file, String downgradeMessage) throws IOException {
         try (SQLiteDatabase db = SQLiteDatabase.openDatabase(
                 file.getAbsolutePath(), null, SQLiteDatabase.OPEN_READONLY)) {
-            if (db.getVersion() <= 0 || db.getVersion() > PodDBAdapter.VERSION) {
+            if (db.getVersion() > PodDBAdapter.VERSION) {
+                throw new IOException(downgradeMessage);
+            }
+            if (db.getVersion() <= 0) {
                 throw new IOException("Version de base de datos incompatible");
             }
             try (Cursor c = db.rawQuery("PRAGMA quick_check", null)) {
@@ -103,7 +106,7 @@ public final class RottiDatabaseImport {
         }
     }
 
-    public static synchronized void stage(Context context, Uri uri) throws IOException {
+    public static synchronized void stage(Context context, Uri uri, String downgradeMessage) throws IOException {
         File db = context.getDatabasePath(PodDBAdapter.DATABASE_NAME);
         File parent = db.getParentFile();
         if (parent == null || (!parent.isDirectory() && !parent.mkdirs())) {
@@ -120,7 +123,7 @@ public final class RottiDatabaseImport {
                 if (in == null) throw new IOException("Respaldo no disponible");
                 copy(in, tmp, LIMIT);
             }
-            validate(tmp);
+            validate(tmp, downgradeMessage);
             move(tmp, pending);
         } finally {
             tmp.delete();
@@ -140,7 +143,7 @@ public final class RottiDatabaseImport {
                 if (active.exists()) archive(db, active);
                 return;
             }
-            validate(pending);
+            validate(pending, "Version de base de datos incompatible");
             if (!active.exists()) {
                 File backup = sibling(db, ".rotti-copy-" + java.util.UUID.randomUUID());
                 if (!backup.mkdir()) throw new IOException("No se pudo crear respaldo anterior");
@@ -180,7 +183,7 @@ public final class RottiDatabaseImport {
 }
 ''')
 replace(ui,'        builder.setMessage(R.string.import_ok);',
-'''        builder.setMessage("Respaldo validado. La importacion se aplicara al reiniciar. "
+'''        builder.setMessage(getString(R.string.import_ok) + "\\n\\nRespaldo validado. La importacion se aplicara al reiniciar. "
                 + "La base anterior se conservara en una copia privada de recuperacion.");''')
 
 # 2: validate all MP3 frames, not only the first sample.
