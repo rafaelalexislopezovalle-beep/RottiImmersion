@@ -737,6 +737,24 @@ public class DBWriter {
      *
      * @param media The FeedMedia object.
      */
+
+    public static Future<?> rottiReplaceLocal(long itemId, long mediaId,
+            long feedId, String oldName, String oldUrl,
+            String newName, String newUrl, long size) {
+
+        return runOnDbThread(() -> {
+            PodDBAdapter adapter = PodDBAdapter.getInstance();
+            adapter.open();
+
+            try {
+                adapter.rottiReplaceLocal(itemId, mediaId, feedId,
+                    oldName, oldUrl, newName, newUrl, size);
+            } finally {
+                adapter.close();
+            }
+        });
+    }
+
     public static Future<?> setFeedMedia(final FeedMedia media) {
         return runOnDbThread(() -> {
             PodDBAdapter adapter = PodDBAdapter.getInstance();

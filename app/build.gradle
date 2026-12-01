@@ -7,6 +7,9 @@ apply from: "../playFlavor.gradle"
 
 android {
     namespace "de.danoeh.antennapod"
+    defaultConfig {
+        applicationId "com.rotti.immersion"
+    }
 
     defaultConfig {
         // Version code schema:
@@ -29,11 +32,11 @@ android {
 
     buildTypes {
         debug {
-            applicationIdSuffix ".debug"
-            resValue "string", "provider_authority", "de.danoeh.antennapod.debug.provider"
+            
+            resValue "string", "provider_authority", "com.rotti.immersion.provider"
         }
         release {
-            resValue "string", "provider_authority", "de.danoeh.antennapod.provider"
+            resValue "string", "provider_authority", "com.rotti.immersion.provider"
             minifyEnabled true
             shrinkResources true
             signingConfig signingConfigs.releaseConfig

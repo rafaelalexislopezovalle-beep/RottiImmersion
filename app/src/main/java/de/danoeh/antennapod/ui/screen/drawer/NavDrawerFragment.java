@@ -146,6 +146,12 @@ public class NavDrawerFragment extends Fragment implements SharedPreferences.OnS
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
+        view.findViewById(R.id.rotti_library_button)
+                .setOnClickListener(v -> RottiLibrary.show(requireActivity()));
+
+        view.findViewById(R.id.rotti_immersion_button)
+                .setOnClickListener(v -> RottiImmersionPanel.show(requireActivity()));
+
         EventBus.getDefault().register(this);
     }
 

@@ -58,6 +58,28 @@
         android:background="?android:attr/listDivider"
         tools:background="@android:color/holo_red_dark" />
 
+    
+    <Button
+        android:id="@+id/rotti_immersion_button"
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:layout_alignParentTop="true"
+        android:text="Mi inmersión"
+        android:textColor="#D5A45C"
+        android:textAllCaps="false"
+        android:textSize="18sp" />
+
+    
+    <Button
+        android:id="@+id/rotti_library_button"
+        android:layout_width="match_parent"
+        android:layout_height="52dp"
+        android:layout_below="@id/rotti_immersion_button"
+        android:text="Mi biblioteca"
+        android:textColor="#D5A45C"
+        android:textAllCaps="false"
+        android:textSize="17sp"/>
+
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/nav_list"
         android:layout_width="match_parent"
@@ -66,7 +88,7 @@
         android:choiceMode="singleChoice"
         android:clipToPadding="false"
         android:divider="@android:color/transparent"
-        android:layout_alignParentTop="true"
+        android:layout_below="@id/rotti_library_button"
         android:dividerHeight="0dp"
         android:paddingBottom="@dimen/list_vertical_padding"
         android:paddingTop="8dp"

@@ -28,9 +28,10 @@
         android:required="false"/>
 
     <application
+        tools:replace="android:icon,android:roundIcon"
         android:name="de.danoeh.antennapod.PodcastApp"
-        android:icon="@mipmap/ic_launcher"
-        android:roundIcon="@mipmap/ic_launcher"
+        android:icon="@drawable/rotti_launcher"
+        android:roundIcon="@drawable/rotti_launcher"
         android:label="@string/app_name"
         android:backupAgent=".storage.importexport.OpmlBackupAgent"
         android:restoreAnyVersion="true"
@@ -277,6 +278,27 @@
             tools:ignore="Deprecated"
             android:name="com.google.android.actions"
             android:resource="@xml/actions" />
+    
+        <activity
+            android:name="de.danoeh.antennapod.ui.screen.drawer.RottiBackupActivity"
+            android:exported="false" />
+    
+        <receiver
+            android:name="de.danoeh.antennapod.ui.screen.drawer.RottiGoalWidget"
+            android:label="RottiImmersion - Meta diaria"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/rotti_goal_widget_info"/>
+        </receiver>
+    
+        <activity
+            android:name="de.danoeh.antennapod.ui.screen.drawer.RottiConvertActivity"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|keyboardHidden"/>
     </application>
 
 </manifest>

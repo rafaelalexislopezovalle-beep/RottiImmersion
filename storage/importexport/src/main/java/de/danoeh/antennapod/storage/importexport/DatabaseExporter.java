@@ -21,7 +21,7 @@ public class DatabaseExporter {
     private static final String TAG = "DatabaseExporter";
     private static final String TEMP_DB_NAME = PodDBAdapter.DATABASE_NAME + "_tmp";
 
-    public static void exportToDocument(Uri uri, Context context) throws IOException {
+    public static synchronized void exportToDocument(Uri uri, Context context) throws IOException {
         ParcelFileDescriptor pfd = context.getContentResolver().openFileDescriptor(uri, "wt");
         int bytesCopied = -1;
         int resultingFileSize = 0;
@@ -42,7 +42,7 @@ public class DatabaseExporter {
         }
     }
 
-    public static int exportToStream(FileOutputStream outFileStream, Context context) throws IOException {
+    public static synchronized int exportToStream(FileOutputStream outFileStream, Context context) throws IOException {
         File currentDB = context.getDatabasePath(PodDBAdapter.DATABASE_NAME);
         if (!currentDB.exists()) {
             throw new IOException("Cannot access current database");
@@ -73,35 +73,7 @@ public class DatabaseExporter {
         }
     }
 
-    public static void importBackup(Uri inputUri, Context context) throws IOException {
-        InputStream inputStream = null;
-        try {
-            File tempDB = context.getDatabasePath(TEMP_DB_NAME);
-            inputStream = context.getContentResolver().openInputStream(inputUri);
-            FileUtils.copyInputStreamToFile(inputStream, tempDB);
-
-            SQLiteDatabase db = SQLiteDatabase.openDatabase(tempDB.getAbsolutePath(),
-                    null, SQLiteDatabase.OPEN_READONLY);
-            if (db.getVersion() > PodDBAdapter.VERSION) {
-                throw new IOException(context.getString(R.string.import_no_downgrade));
-            }
-            db.close();
-
-            File currentDB = context.getDatabasePath(PodDBAdapter.DATABASE_NAME);
-            if (!currentDB.delete()) {
-                throw new IOException("Unable to delete old database");
-            }
-            for (String suffix : new String[]{"-wal", "-shm", "-journal"}) {
-                File sidecarFile = new File(currentDB.getAbsolutePath() + suffix);
-                boolean success = sidecarFile.delete();
-                Log.d(TAG, "Deleting sidecar file: " + sidecarFile.getAbsolutePath() + ", success: " + success);
-            }
-            FileUtils.moveFile(tempDB, currentDB);
-        } catch (IOException | SQLiteException e) {
-            Log.e(TAG, Log.getStackTraceString(e));
-            throw e;
-        } finally {
-            IOUtils.closeQuietly(inputStream);
-        }
+    public static synchronized void importBackup(Uri inputUri, Context context) throws IOException {
+        de.danoeh.antennapod.storage.database.RottiDatabaseImport.stage(context, inputUri, context.getString(R.string.import_no_downgrade));
     }
 }

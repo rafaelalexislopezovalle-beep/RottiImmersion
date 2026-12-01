@@ -385,6 +385,13 @@ public class Media3PlaybackService extends MediaLibraryService {
                 saveCurrentPosition();
             }
             if (playbackState == Player.STATE_ENDED && currentPlayable != null) {
+                if (rottiTracker != null && player != null
+                        && player.getCurrentMediaItem() != null
+                        && String.valueOf(currentPlayable.getId())
+                            .equals(player.getCurrentMediaItem().mediaId)) {
+                    rottiTracker.setContent(currentPlayable);
+                    rottiTracker.recordEnd();
+                }
                 handlePlaybackEnded();
             }
         }
@@ -413,6 +420,15 @@ public class Media3PlaybackService extends MediaLibraryService {
 
         @Override
         public void onIsPlayingChanged(boolean isPlaying) {
+            if (rottiTracker == null) {
+                rottiTracker = new RottiImmersionTracker(Media3PlaybackService.this);
+            }
+            
+            if (isPlaying) {
+                rottiTracker.setContent(currentPlayable);
+            }
+            rottiTracker.setPlaying(isPlaying);
+
             PlaybackServiceInterface.isPlaying = !Util.shouldShowPlayButton(player);
             if (isPlaying && player.getCurrentMediaItem() != null) {
                 playedMediaId = player.getCurrentMediaItem().mediaId;
@@ -493,6 +509,10 @@ public class Media3PlaybackService extends MediaLibraryService {
     @UnstableApi
     @Override
     public void onDestroy() {
+        if (rottiTracker != null) {
+            rottiTracker.setPlaying(false);
+        }
+
         PlaybackServiceInterface.isPlaying = false;
         cancelPositionObserver();
         if (sleepTimer != null) {
@@ -527,6 +547,8 @@ public class Media3PlaybackService extends MediaLibraryService {
         }
         super.onDestroy();
     }
+
+    private RottiImmersionTracker rottiTracker;
 
     private void setupPositionObserver() {
         if (positionObserverDisposable != null) {
@@ -659,7 +681,11 @@ public class Media3PlaybackService extends MediaLibraryService {
 
     @OptIn(markerClass = UnstableApi.class)
     private void switchToPlayable(FeedMedia media) {
+        
         currentPlayable = media;
+        if (rottiTracker != null) {
+            rottiTracker.setContent(media);
+        }
         playbackStartPosition = Math.max(currentPlayable.getPosition(), 0);
         playedDurationCountedUntil = playbackStartPosition;
 
@@ -877,6 +903,34 @@ public class Media3PlaybackService extends MediaLibraryService {
 
     @UnstableApi
     private void handlePlaybackEnded() {
+        boolean rottiRepeatEnabled = getSharedPreferences(
+                "rotti_immersion", MODE_PRIVATE)
+                .getBoolean("repeat_enabled", false);
+
+        if (rottiRepeatEnabled
+                && player != null
+                && player.getPlaybackState() == Player.STATE_ENDED
+                && currentPlayable != null
+                && player != null
+                && !isCasting()
+                && player.isCurrentMediaItemSeekable()
+                && player.getDuration() > 0
+                && player.getPlayWhenReady()
+                && (sleepTimer == null || !sleepTimer.isActive())) {
+
+            saveCurrentPosition();
+            player.seekTo(0L);
+            playedDurationCountedUntil = 0;
+            playbackStartPosition = 0;
+
+            if (player.getPlaybackState() == Player.STATE_IDLE) {
+                player.prepare();
+            }
+
+            player.play();
+            return;
+        }
+
         FeedMedia media = currentPlayable;
         currentPlayable = null; // To avoid position updater saving position after we already reset it
         if (sleepTimer != null && sleepTimer.isActive()) {

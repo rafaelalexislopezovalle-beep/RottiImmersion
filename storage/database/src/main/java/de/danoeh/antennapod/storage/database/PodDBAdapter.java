@@ -380,6 +380,7 @@ public class PodDBAdapter {
     }
 
     private PodDBAdapter() {
+        RottiDatabaseImport.applyPending(PodDBAdapter.context);
         dbHelper = new PodDBHelper(PodDBAdapter.context, DATABASE_NAME, null);
         db = openDb();
     }
@@ -536,6 +537,62 @@ public class PodDBAdapter {
      *
      * @return the id of the entry
      */
+
+    public void rottiReplaceLocal(long itemId, long mediaId,
+            long feedId, String oldName, String oldUrl,
+            String newName, String newUrl, long size) {
+
+        db.beginTransactionNonExclusive();
+
+        try {
+            try (android.database.Cursor duplicate = db.query(
+                    TABLE_NAME_FEED_ITEMS, new String[]{KEY_ID},
+                    KEY_FEED + "=? AND " + KEY_LINK + "=?",
+                    new String[]{String.valueOf(feedId), newName},
+                    null, null, null)) {
+
+                if (duplicate.moveToFirst()) {
+                    throw new IllegalStateException(
+                        "Ya existe un episodio con el nombre del MP3");
+                }
+            }
+
+            ContentValues link = new ContentValues();
+            link.put(KEY_LINK, newName);
+
+            int changedItem = db.update(TABLE_NAME_FEED_ITEMS, link,
+                KEY_ID + "=? AND " + KEY_FEED + "=? AND " + KEY_LINK + "=?",
+                new String[]{String.valueOf(itemId),
+                    String.valueOf(feedId), oldName});
+
+            if (changedItem != 1) {
+                throw new IllegalStateException("El episodio ha cambiado");
+            }
+
+            ContentValues media = new ContentValues();
+            media.put(KEY_FILE_URL, newUrl);
+            media.put(KEY_DOWNLOAD_URL, newUrl);
+            media.put(KEY_MIME_TYPE, "audio/mpeg");
+            media.put(KEY_SIZE, size);
+            media.put(KEY_HAS_EMBEDDED_PICTURE, false);
+
+            int changedMedia = db.update(TABLE_NAME_FEED_MEDIA, media,
+                KEY_ID + "=? AND " + KEY_FEEDITEM + "=? AND "
+                    + KEY_FILE_URL + "=?",
+                new String[]{String.valueOf(mediaId),
+                    String.valueOf(itemId), oldUrl});
+
+            if (changedMedia != 1) {
+                throw new IllegalStateException("El archivo ha cambiado");
+            }
+
+            db.setTransactionSuccessful();
+
+        } finally {
+            db.endTransaction();
+        }
+    }
+
     public long setMedia(FeedMedia media) {
         ContentValues values = new ContentValues();
         values.put(KEY_DURATION, media.getDuration());

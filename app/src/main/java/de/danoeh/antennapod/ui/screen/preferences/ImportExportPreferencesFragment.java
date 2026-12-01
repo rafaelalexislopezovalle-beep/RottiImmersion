@@ -213,7 +213,8 @@ public class ImportExportPreferencesFragment extends AnimatedPreferenceFragment 
     private void showDatabaseImportSuccessDialog() {
         MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(getContext());
         builder.setTitle(R.string.successful_import_label);
-        builder.setMessage(R.string.import_ok);
+        builder.setMessage(getString(R.string.import_ok) + "\n\nRespaldo validado. La importacion se aplicara al reiniciar. "
+                + "La base anterior se conservara en una copia privada de recuperacion.");
         builder.setCancelable(false);
         builder.setPositiveButton(android.R.string.ok, (dialogInterface, i) -> forceRestart());
         builder.show();
