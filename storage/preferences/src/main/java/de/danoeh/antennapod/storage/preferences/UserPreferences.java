@@ -210,6 +210,14 @@ public abstract class UserPreferences {
         return prefs.getBoolean(PREF_THEME_BLACK, false);
     }
 
+    /** One-time visual migration without resetting playback, subscriptions or history. */
+    public static void applyRottiAppearance() {
+        prefs.edit().putString(PREF_THEME, "1")
+                .putBoolean(PREF_THEME_BLACK, false)
+                .putBoolean(PREF_TINTED_COLORS, false)
+                .apply();
+    }
+
     public static boolean getIsThemeColorTinted() {
         return Build.VERSION.SDK_INT >= 31 && prefs.getBoolean(PREF_TINTED_COLORS, false);
     }
