@@ -147,10 +147,10 @@ public class NavDrawerFragment extends Fragment implements SharedPreferences.OnS
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         view.findViewById(R.id.rotti_library_button)
-                .setOnClickListener(v -> RottiLibrary.show(requireActivity()));
+                .setOnClickListener(v -> ((MainActivity) requireActivity()).loadFragment(RottiScreenFragment.CINEMA, null));
 
         view.findViewById(R.id.rotti_immersion_button)
-                .setOnClickListener(v -> RottiImmersionPanel.show(requireActivity()));
+                .setOnClickListener(v -> ((MainActivity) requireActivity()).loadFragment(RottiScreenFragment.IMMERSION, null));
 
         EventBus.getDefault().register(this);
     }
