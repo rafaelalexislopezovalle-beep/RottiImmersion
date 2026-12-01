@@ -101,7 +101,7 @@
         <item name="colorSecondary">@color/accent_dark</item>
         <item name="colorOnSecondary">@color/black</item>
         <item name="colorPrimaryDark">@color/accent_dark</item>
-        <item name="colorPrimaryContainer">#29374E</item>
+        <item name="colorPrimaryContainer">#41210E</item>
         <item name="colorOnPrimaryContainer">@color/white</item>
         <item name="android:colorBackground">@color/background_darktheme</item>
         <item name="colorSurface">@color/background_darktheme</item>
@@ -139,7 +139,7 @@
         <item name="colorSurface">@color/black</item>
         <item name="background_color">@color/black</item>
         <item name="background_elevated">@color/black</item>
-        <item name="colorPrimaryContainer">#0D182B</item>
+        <item name="colorPrimaryContainer">#311600</item>
         <item name="colorOnPrimaryContainer">@color/white</item>
     </style>
 
