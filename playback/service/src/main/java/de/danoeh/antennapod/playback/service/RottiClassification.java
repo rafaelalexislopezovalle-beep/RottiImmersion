@@ -91,7 +91,6 @@ public final class RottiClassification {
 
     public static Map<String, Long> totals(SharedPreferences p, String from, String to, int axis) {
         Map<String, Long> values = new TreeMap<>();
-        String prefix = "rotti_stat_";
         String marker = "_" + AXES[axis] + "_";
         for (Map.Entry<String, ?> entry : p.getAll().entrySet()) {
             String k = entry.getKey();
@@ -99,7 +98,7 @@ public final class RottiClassification {
             String day = k.substring(11, 21);
             if (day.compareTo(from) < 0 || day.compareTo(to) > 0) continue;
             String value = k.substring(21 + marker.length());
-            values.put(value, values.getOrDefault(value, 0L) + (Long) entry.getValue());
+            values.put(value, (values.containsKey(value) ? values.get(value) : 0L) + (Long) entry.getValue());
         }
         return values;
     }
