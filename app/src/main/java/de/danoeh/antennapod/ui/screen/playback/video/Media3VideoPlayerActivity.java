@@ -4,7 +4,6 @@ import android.app.PictureInPictureParams;
 import android.content.ComponentName;
 import android.os.Build;
 import android.os.Bundle;
-import android.os.PowerManager;
 import android.util.Log;
 import android.util.Rational;
 import android.view.MenuItem;
@@ -183,6 +182,7 @@ public class Media3VideoPlayerActivity extends AppCompatActivity implements Tool
     @Override
     protected void onStart() {
         super.onStart();
+        de.danoeh.antennapod.playback.service.RottiClassification.setVideoVisible(true);
         EventBus.getDefault().register(this);
         SessionToken sessionToken = new SessionToken(this,
                 new ComponentName(this, Media3PlaybackService.class));
@@ -206,10 +206,8 @@ public class Media3VideoPlayerActivity extends AppCompatActivity implements Tool
     @Override
     protected void onStop() {
         super.onStop();
-        if (mediaController != null && currentMedia != null && currentMedia.getMediaType() == MediaType.VIDEO
-                && !getSystemService(PowerManager.class).isInteractive() && !isFinishing()) {
-            mediaController.pause();
-        }
+        de.danoeh.antennapod.playback.service.RottiClassification.setVideoVisible(false);
+        // Keep the playback service running when the screen locks for audio immersion.
         EventBus.getDefault().unregister(this);
         if (mediaLoadDisposable != null) {
             mediaLoadDisposable.dispose();
