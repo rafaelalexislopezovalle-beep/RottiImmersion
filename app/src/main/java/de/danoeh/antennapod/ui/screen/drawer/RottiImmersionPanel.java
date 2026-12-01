@@ -231,6 +231,12 @@ public final class RottiImmersionPanel {
         body.setOrientation(LinearLayout.VERTICAL);
         body.setPadding(dp(c, 20), dp(c, 8), dp(c, 20), dp(c, 12));
         scroll.addView(body);
+        if (!external) {
+            TextView hint = new TextView(c);
+            hint.setText("Automático: el nombre del archivo permite inferir si está condensado; sin esa señal se considera original. El vídeo debe estar visible para contar como audiovisual. Ajusta las etiquetas si no corresponden.");
+            hint.setTextSize(13);
+            body.addView(hint);
+        }
         EditText minutes = new EditText(c);
         if (external) {
             minutes.setHint("Minutos nuevos, sin solapamiento");
