@@ -19,4 +19,23 @@ public class RottiClassificationTest {
         assertFalse(RottiClassification.validKey("2026-12-01_screen_on"));
         assertTrue(RottiClassification.validKey("rotti_stat_2026-12-01_format_audio_condensed"));
     }
+
+    @Test public void identifiesActualModality() {
+        assertEquals("audiovisual_condensed", RottiClassification.inferFormat("dialogos en ruso", true, true));
+        assertEquals("audio_condensed", RottiClassification.inferFormat("CONDENSED.mp4", true, false));
+        assertEquals("audiovisual_original", RottiClassification.inferFormat("Iron Man.mp4", true, true));
+        assertEquals("audio_original", RottiClassification.inferFormat("Podcast", false, true));
+        assertEquals("audio_condensed", RottiClassification.inferFormat("CON DENS condensed", false, false));
+    }
+
+    @Test public void naturalOrderAndUniverses() {
+        assertTrue(RottiLibraryOrder.compare("The Batman S2 E9", "The Batman S2 E10") < 0);
+        assertTrue(RottiLibraryOrder.compare("2 - Film", "10 - Film") < 0);
+        assertEquals("Marvel", RottiLibraryOrder.universe("MCU", "01 - Iron Man"));
+        assertEquals("Pixar", RottiLibraryOrder.universe("Disney Pixar", "Toy Story"));
+        assertEquals("DC", RottiLibraryOrder.universe("Series", "Batman Beyond"));
+        assertEquals("Disney", RottiLibraryOrder.universe("Movies", "Frozen"));
+        assertEquals("", RottiLibraryOrder.universe("Podcast", "Unknown episode"));
+        assertTrue(RottiClassification.validKey("rotti_stat_2026-12-01_universe_marvel"));
+    }
 }
