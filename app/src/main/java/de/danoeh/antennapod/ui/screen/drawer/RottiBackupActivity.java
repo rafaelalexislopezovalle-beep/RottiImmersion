@@ -66,6 +66,12 @@ public class RottiBackupActivity extends Activity {
                 }
                 root.put("classified_history", classified);
                 root.put("classification_preferences", preferences);
+                JSONObject goals = new JSONObject();
+                for (String code : new String[]{"ru", "fr", "en", "es", "other"}) {
+                    String k = "rotti_goal_" + code;
+                    if (p.contains(k)) goals.put(k, p.getInt(k, 0));
+                }
+                root.put("language_goals", goals);
 
 
                 
@@ -385,6 +391,17 @@ public class RottiBackupActivity extends Activity {
                     }
                 }
 
+                JSONObject goals = root.optJSONObject("language_goals");
+                if (goals != null) {
+                    for (String code : new String[]{"ru", "fr", "en", "es", "other"}) {
+                        String key = "rotti_goal_" + code;
+                        if (goals.has(key)) {
+                            int m = goals.getInt(key);
+                            if (m < 0 || m > 1440) throw new IOException("Meta inválida");
+                            editor.putInt(key, m);
+                        }
+                    }
+                }
                 if (root.has("repeat_enabled")) {
                     editor.putBoolean("repeat_enabled",
                         root.getBoolean("repeat_enabled"));
