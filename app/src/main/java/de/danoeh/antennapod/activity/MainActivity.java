@@ -72,6 +72,7 @@ import de.danoeh.antennapod.ui.screen.download.DownloadLogFragment;
 import de.danoeh.antennapod.ui.screen.drawer.BottomNavigation;
 import de.danoeh.antennapod.ui.screen.drawer.NavDrawerFragment;
 import de.danoeh.antennapod.ui.screen.drawer.NavigationNames;
+import de.danoeh.antennapod.ui.screen.drawer.RottiScreenFragment;
 import de.danoeh.antennapod.ui.screen.episode.ItemPagerFragment;
 import de.danoeh.antennapod.ui.screen.feed.FeedItemlistFragment;
 import de.danoeh.antennapod.ui.screen.home.HomeFragment;
@@ -118,6 +119,14 @@ public class MainActivity extends CastEnabledActivity implements NavigationToolb
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
+        SharedPreferences rottiUi = getSharedPreferences("rotti_immersion", MODE_PRIVATE);
+        boolean firstRottiShell = !rottiUi.getBoolean("rotti_shell_v12", false);
+        if (firstRottiShell) {
+            UserPreferences.setTheme(UserPreferences.ThemePreference.DARK);
+            UserPreferences.setDefaultPage(HomeFragment.TAG);
+            UserPreferences.setBottomNavigationEnabled(true);
+            rottiUi.edit().putBoolean("rotti_shell_v12", true).apply();
+        }
         lastTheme = ThemeSwitcher.getNoTitleTheme(this);
         setTheme(lastTheme);
         if (savedInstanceState != null) {
@@ -181,12 +190,17 @@ public class MainActivity extends CastEnabledActivity implements NavigationToolb
 
         final FragmentManager fm = getSupportFragmentManager();
         fm.addOnBackStackChangedListener(this::updateMainBackCallbackEnabledState);
-        if (fm.findFragmentByTag(MAIN_FRAGMENT_TAG) == null) {
-            if (!UserPreferences.DEFAULT_PAGE_REMEMBER.equals(UserPreferences.getDefaultPage())) {
+        if (fm.findFragmentByTag(MAIN_FRAGMENT_TAG) == null || firstRottiShell) {
+            if (firstRottiShell) {
+                loadFragment(HomeFragment.TAG, null);
+            } else if (!UserPreferences.DEFAULT_PAGE_REMEMBER.equals(UserPreferences.getDefaultPage())) {
                 loadFragment(UserPreferences.getDefaultPage(), null);
             } else {
                 String lastFragment = NavDrawerFragment.getLastNavFragment(this);
-                if (ArrayUtils.contains(getResources().getStringArray(R.array.nav_drawer_section_tags), lastFragment)) {
+                if (RottiScreenFragment.CINEMA.equals(lastFragment)
+                        || RottiScreenFragment.IMMERSION.equals(lastFragment)
+                        || RottiScreenFragment.LEGACY_HOME.equals(lastFragment)
+                        || ArrayUtils.contains(getResources().getStringArray(R.array.nav_drawer_section_tags), lastFragment)) {
                     loadFragment(lastFragment, null);
                 } else {
                     try {
@@ -430,6 +444,12 @@ public class MainActivity extends CastEnabledActivity implements NavigationToolb
         Fragment fragment;
         switch (tag) {
             case HomeFragment.TAG:
+                return RottiScreenFragment.create(RottiScreenFragment.HOME);
+            case RottiScreenFragment.CINEMA:
+                return RottiScreenFragment.create(RottiScreenFragment.CINEMA);
+            case RottiScreenFragment.IMMERSION:
+                return RottiScreenFragment.create(RottiScreenFragment.IMMERSION);
+            case RottiScreenFragment.LEGACY_HOME:
                 fragment = new HomeFragment();
                 break;
             case QueueFragment.TAG:
@@ -463,10 +483,8 @@ public class MainActivity extends CastEnabledActivity implements NavigationToolb
                 fragment = new DiscoveryFragment();
                 break;
             default:
-                // default to home screen
-                fragment = new HomeFragment();
-                args = null;
-                break;
+                // default to the immersion home screen
+                return RottiScreenFragment.create(RottiScreenFragment.HOME);
         }
         if (args != null) {
             fragment.setArguments(args);
