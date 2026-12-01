@@ -54,6 +54,9 @@ public static void show(Activity a) {
         if (dialog.getWindow() != null) dialog.getWindow().setLayout(-1, -1);
     }
 
+    // Constructed exclusively in Java with the host Activity and screen configuration.
+    // This view is never inflated from an XML layout.
+    @android.annotation.SuppressLint("ViewConstructor")
     public static final class CinemaView extends LinearLayout {
         private final Activity activity;
         private final Runnable close;
