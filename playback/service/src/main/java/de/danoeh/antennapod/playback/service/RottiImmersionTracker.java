@@ -20,6 +20,8 @@ public final class RottiImmersionTracker {
     
     private String contentKey;
     private String contentToken;
+    private de.danoeh.antennapod.model.feed.FeedMedia currentMedia;
+    private boolean repeated;
 
     private static final java.util.concurrent.ExecutorService HASH_WORKER =
         java.util.concurrent.Executors.newSingleThreadExecutor();
@@ -35,6 +37,7 @@ public void setContent(de.danoeh.antennapod.model.feed.FeedMedia media) {
             }
             contentKey = null;
             contentToken = null;
+            currentMedia = null;
             return;
         }
 
@@ -83,6 +86,8 @@ public void setContent(de.danoeh.antennapod.model.feed.FeedMedia media) {
             checkpoint();
         }
 
+        currentMedia = media;
+        repeated = media.getItem() != null && media.getItem().isPlayed();
         contentToken = token;
         contentTitle = title;
         collectionTitle = collection;
@@ -209,6 +214,7 @@ public void setContent(de.danoeh.antennapod.model.feed.FeedMedia media) {
         editor.apply();
 
         if (active) {
+            repeated = repeated || prefs.getLong(canonical + "_completed", 0) > 0;
             contentKey = canonical;
         }
     }
@@ -238,6 +244,8 @@ public void setContent(de.danoeh.antennapod.model.feed.FeedMedia media) {
         if (contentKey == null) {
             return;
         }
+        if (playing) checkpoint();
+        repeated = true;
         String k = contentKey + "_completed";
         prefs.edit()
             .putLong(k, prefs.getLong(k, 0) + 1)
@@ -287,6 +295,7 @@ public void setContent(de.danoeh.antennapod.model.feed.FeedMedia media) {
         long remaining = elapsed;
         SharedPreferences.Editor editor = prefs.edit();
 
+        String[] classification = RottiClassification.classify(prefs, currentMedia, screenOn, repeated);
         while (remaining > 0) {
             Calendar day = Calendar.getInstance();
             day.setTimeInMillis(start);
@@ -305,6 +314,7 @@ public void setContent(de.danoeh.antennapod.model.feed.FeedMedia media) {
 
             String key = date + (screenOn ? "_screen_on" : "_screen_off");
             editor.putLong(key, prefs.getLong(key, 0) + part);
+            RottiClassification.add(prefs, editor, date, part, classification);
             start += part;
             remaining -= part;
         }
