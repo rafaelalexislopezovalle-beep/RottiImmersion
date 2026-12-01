@@ -47,19 +47,19 @@ public class BottomNavigation {
     public void buildMenu() {
         Menu menu = bottomNavigationView.getMenu();
         menu.clear();
-        menu.add(0, R.id.bottom_navigation_home, 0, R.string.home_label_short).setIcon(R.drawable.ic_home);
+        menu.add(0, R.id.bottom_navigation_home, 0, R.string.rotti_home_label).setIcon(R.drawable.ic_home);
         menu.add(0, R.id.rotti_nav_cinema, 0, R.string.rotti_cinema).setIcon(R.drawable.rotti_ic_cinema);
         menu.add(0, R.id.bottom_navigation_subscriptions, 0, R.string.rotti_podcasts).setIcon(R.drawable.ic_subscriptions);
         menu.add(0, R.id.rotti_nav_immersion, 0, R.string.rotti_immersion).setIcon(R.drawable.ic_chart_box);
         android.content.res.ColorStateList tint = new android.content.res.ColorStateList(
                 new int[][]{new int[]{android.R.attr.state_checked}, new int[]{}},
-                new int[]{0xffd5a45c, 0xffbdbdbd});
-        bottomNavigationView.setBackgroundColor(0xff151515);
+                new int[]{0xffff7900, 0xffbdbdbd});
+        bottomNavigationView.setBackgroundColor(0xff080808);
         bottomNavigationView.setItemIconTintList(tint);
         bottomNavigationView.setItemTextColor(tint);
         bottomNavigationView.setItemActiveIndicatorColor(
-                android.content.res.ColorStateList.valueOf(0xff3b2d1d));
-        MenuItem moreItem = menu.add(0, R.id.bottom_navigation_more, 0, context.getString(R.string.overflow_more));
+                android.content.res.ColorStateList.valueOf(0xff321800));
+        MenuItem moreItem = menu.add(0, R.id.bottom_navigation_more, 0, context.getString(R.string.rotti_more_label));
         moreItem.setIcon(R.drawable.dots_vertical);
         bottomNavigationView.setOnItemSelectedListener(bottomItemSelectedListener);
         updateBottomNavigationBadgeIfNeeded();
