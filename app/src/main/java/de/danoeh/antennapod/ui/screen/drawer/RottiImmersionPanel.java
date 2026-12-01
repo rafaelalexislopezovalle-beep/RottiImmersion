@@ -199,6 +199,28 @@ public final class RottiImmersionPanel {
         LinearLayout summary = card(c, box);
         heading(c, summary, "Actividad acumulada");
         TextView totals = text(c, summary, 16);
+        LinearLayout weekChart = new LinearLayout(c);
+        weekChart.setGravity(android.view.Gravity.BOTTOM);
+        summary.addView(weekChart, new LinearLayout.LayoutParams(-1, dp(c, 112)));
+        ProgressBar[] weekBars = new ProgressBar[7];
+        TextView[] weekLabels = new TextView[7];
+        for (int i = 0; i < 7; i++) {
+            LinearLayout column = new LinearLayout(c);
+            column.setOrientation(LinearLayout.VERTICAL);
+            column.setGravity(android.view.Gravity.BOTTOM | android.view.Gravity.CENTER_HORIZONTAL);
+            weekChart.addView(column, new LinearLayout.LayoutParams(0, -1, 1));
+            ProgressBar bar = new ProgressBar(c, null, android.R.attr.progressBarStyleHorizontal);
+            bar.setMax(1000);
+            bar.setProgressTintList(ColorStateList.valueOf(GOLD));
+            bar.setRotation(-90);
+            LinearLayout.LayoutParams barParams = new LinearLayout.LayoutParams(dp(c, 76), dp(c, 12));
+            barParams.setMargins(0, dp(c, 34), 0, dp(c, 34));
+            column.addView(bar, barParams);
+            weekBars[i] = bar;
+            TextView label = text(c, column, 11);
+            label.setTextColor(0xffbbbbbb);
+            weekLabels[i] = label;
+        }
 
         LinearLayout classified = card(c, box);
         heading(c, classified, "Estadísticas clasificadas");
@@ -220,6 +242,34 @@ public final class RottiImmersionPanel {
         styleButton(c, classify);
         classify.setOnClickListener(v -> classificationDialog(c, p, false));
 
+        LinearLayout languageGoals = card(c, box);
+        heading(c, languageGoals, "Metas por idioma");
+        TextView languages = text(c, languageGoals, 16);
+        Button languageGoal = new Button(c);
+        languageGoal.setText("Cambiar meta de un idioma");
+        languageGoals.addView(languageGoal);
+        styleButton(c, languageGoal);
+        languageGoal.setOnClickListener(v -> {
+            String[] codes = {"ru", "fr", "en", "es", "other"};
+            String[] names = {"Ruso", "Francés", "Inglés", "Español", "Otro"};
+            new AlertDialog.Builder(c).setTitle("Idioma").setItems(names, (d, selected) -> {
+                String key = "rotti_goal_" + codes[selected];
+                EditText input = new EditText(c);
+                input.setInputType(InputType.TYPE_CLASS_NUMBER);
+                input.setText(String.valueOf(p.getInt(key, selected == 0 ? 360 : 0)));
+                new AlertDialog.Builder(c).setTitle(names[selected] + " · minutos por día (0 = sin meta)")
+                        .setView(input).setNegativeButton("Cancelar", null)
+                        .setPositiveButton("Guardar", (x, y) -> {
+                            try {
+                                int m = Integer.parseInt(input.getText().toString());
+                                if (m < 0 || m > 1440) throw new IllegalArgumentException();
+                                p.edit().putInt(key, m).apply();
+                            } catch (IllegalArgumentException e) {
+                                Toast.makeText(c, "Usa entre 0 y 1440 minutos", Toast.LENGTH_SHORT).show();
+                            }
+                        }).show();
+            }).show();
+        });
         LinearLayout actions = card(c, box);
         heading(c, actions, "Herramientas y respaldos");
 
@@ -440,6 +490,24 @@ public final class RottiImmersionPanel {
                     details.append("\nEl respaldo contiene categorías que se solapan; no sumarlas.");
                 }
                 breakdown.setText(details.length() == 0 ? "Todavía no hay tiempo registrado" : details.toString());
+                for (int i = 0; i < 7; i++) {
+                    String day = date(i - 6);
+                    long[] values = data.get(day);
+                    long ms = values == null ? 0 : values[0] + values[1] + values[2];
+                    weekBars[i].setProgress((int) Math.min(1000, ms * 1000.0 / target));
+                    weekLabels[i].setText(day.substring(8));
+                    weekBars[i].setContentDescription(day + ": " + duration(ms));
+                }
+                Map<String, Long> byLanguage = RottiClassification.totals(p, today, today, 1);
+                StringBuilder goals = new StringBuilder();
+                for (String code : new String[]{"ru", "fr", "en", "es", "other"}) {
+                    int goalMinutes = p.getInt("rotti_goal_" + code, "ru".equals(code) ? 360 : 0);
+                    goals.append(RottiClassification.name(1, code)).append("  ·  ")
+                            .append(duration(byLanguage.getOrDefault(code, 0L)));
+                    if (goalMinutes > 0) goals.append(" / ").append(duration(goalMinutes * 60000L));
+                    goals.append("\n");
+                }
+                languages.setText(goals.toString());
                 handler.postDelayed(this, 3000);
             }
         };
