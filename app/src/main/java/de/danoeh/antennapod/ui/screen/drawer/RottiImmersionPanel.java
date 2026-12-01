@@ -16,7 +16,7 @@ import de.danoeh.antennapod.playback.service.RottiClassification;
 
 public final class RottiImmersionPanel {
 
-    private static final int GOLD = Color.rgb(213, 164, 92);
+    private static final int ORANGE = Color.rgb(255, 121, 0);
 
     @android.annotation.SuppressLint("ViewConstructor")
     private static final class WeeklyChart extends android.view.View {
@@ -57,13 +57,131 @@ public final class RottiImmersionPanel {
                 canvas.drawRoundRect(rect, radius, radius, paint);
                 if (ratios[i] > 0) {
                     rect.top = bottom - height * ratios[i];
-                    paint.setColor(i == 6 ? GOLD : 0xffa37842);
+                    paint.setColor(i == 6 ? ORANGE : 0xffb64d12);
                     canvas.drawRoundRect(rect, radius, radius, paint);
                 }
                 paint.setColor(0xffbdbdbd);
                 if (days[i] != null) canvas.drawText(days[i], x, getHeight() - dp(getContext(), 7), paint);
             }
         }
+    }
+
+    @android.annotation.SuppressLint("ViewConstructor")
+    private static final class GoalRing extends android.view.View {
+        private final android.graphics.Paint paint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private final android.graphics.RectF arc = new android.graphics.RectF();
+        private float fraction;
+        private String amount = "0 h 0 min";
+        private String target = "6 h 0 min";
+        GoalRing(Context c) {
+            super(c);
+            setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
+        }
+        void update(long ms, long goal) {
+            fraction = (float) Math.min(1, Math.max(0, ms / (double) goal));
+            amount = duration(ms);
+            target = duration(goal);
+            setContentDescription("Hoy " + amount + " de " + target);
+            invalidate();
+        }
+        @Override protected void onDraw(android.graphics.Canvas canvas) {
+            super.onDraw(canvas);
+            float cx = getWidth() / 2f;
+            float cy = getHeight() / 2f;
+            float stroke = dp(getContext(), 9);
+            float radius = Math.max(0, Math.min(cx, cy) - stroke - dp(getContext(), 4));
+            arc.set(cx - radius, cy - radius, cx + radius, cy + radius);
+            paint.setStyle(android.graphics.Paint.Style.STROKE);
+            paint.setStrokeWidth(stroke);
+            paint.setStrokeCap(android.graphics.Paint.Cap.ROUND);
+            paint.setColor(0xff353535);
+            canvas.drawCircle(cx, cy, radius, paint);
+            paint.setColor(ORANGE);
+            if (fraction > 0) canvas.drawArc(arc, -90, 360 * fraction, false, paint);
+            paint.setStyle(android.graphics.Paint.Style.FILL);
+            paint.setTextAlign(android.graphics.Paint.Align.CENTER);
+            paint.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.BOLD));
+            paint.setColor(Color.WHITE);
+            paint.setTextSize(dp(getContext(), 24));
+            if (paint.measureText(amount) > radius * 1.6f && radius > 0) {
+                paint.setTextSize(dp(getContext(), 24) * radius * 1.6f / paint.measureText(amount));
+            }
+            canvas.drawText(amount, cx, cy + dp(getContext(), 3), paint);
+            paint.setTypeface(android.graphics.Typeface.DEFAULT);
+            paint.setTextSize(dp(getContext(), 12));
+            paint.setColor(0xffcccccc);
+            canvas.drawText("META " + target, cx, cy + dp(getContext(), 24), paint);
+        }
+    }
+
+    private static final class StatLine {
+        final TextView value;
+        final ProgressBar bar;
+
+        StatLine(Context c, LinearLayout parent, String label) {
+            LinearLayout row = new LinearLayout(c);
+            row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            TextView name = new TextView(c);
+            name.setText(label);
+            name.setTextColor(0xffeeeeee);
+            name.setTextSize(14);
+            row.addView(name, new LinearLayout.LayoutParams(0, -2, 1));
+            value = new TextView(c);
+            value.setTextColor(Color.WHITE);
+            value.setTextSize(14);
+            value.setTypeface(null, android.graphics.Typeface.BOLD);
+            row.addView(value);
+            LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(-1, -2);
+            rowParams.setMargins(0, dp(c, 10), 0, dp(c, 4));
+            parent.addView(row, rowParams);
+            bar = new ProgressBar(c, null, android.R.attr.progressBarStyleHorizontal);
+            bar.setMax(1000);
+            bar.setProgressTintList(ColorStateList.valueOf(ORANGE));
+            bar.setProgressBackgroundTintList(ColorStateList.valueOf(0xff353535));
+            parent.addView(bar, new LinearLayout.LayoutParams(-1, dp(c, 5)));
+        }
+
+        void update(long time, long total) {
+            value.setText(duration(time));
+            bar.setProgress(total <= 0 ? 0 : (int) Math.max(0, Math.min(1000, time * 1000.0 / total)));
+        }
+    }
+
+    private static long sum(long[] values) {
+        return values[0] + values[1] + values[2];
+    }
+
+    private static long[] screenTotals(Map<String, long[]> data, String from, String to) {
+        long[] result = new long[3];
+        for (Map.Entry<String, long[]> entry : data.entrySet()) {
+            if (entry.getKey().compareTo(from) < 0 || entry.getKey().compareTo(to) > 0) continue;
+            for (int i = 0; i < result.length; i++) result[i] += entry.getValue()[i];
+        }
+        return result;
+    }
+
+    private static long value(Map<String, Long> data, String key) {
+        Long result = data.get(key);
+        return result == null ? 0 : result;
+    }
+
+    private static String csvCell(String text) {
+        return "\"" + (text == null ? "" : text.replace("\"", "\"\"")) + "\"";
+    }
+
+    private static TreeMap<String, Long> collections(SharedPreferences p) {
+        TreeMap<String, Long> groups = new TreeMap<>();
+        for (Map.Entry<String, ?> entry : p.getAll().entrySet()) {
+            String key = entry.getKey();
+            if (!key.startsWith("content_") || !key.endsWith("_collection")
+                    || !(entry.getValue() instanceof String)) continue;
+            String id = key.substring(0, key.length() - "_collection".length());
+            String group = (String) entry.getValue();
+            if (group.trim().isEmpty() || "null".equals(group)) group = "Sin colección";
+            long elapsed = p.getLong(id + "_on", 0) + p.getLong(id + "_off", 0);
+            groups.put(group, value(groups, group) + elapsed);
+        }
+        return groups;
     }
 
     private static int dp(Context c, int n) {
@@ -81,7 +199,7 @@ public final class RottiImmersionPanel {
         LinearLayout box = new LinearLayout(c);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(dp(c, 16), dp(c, 12), dp(c, 16), dp(c, 12));
-        box.setBackground(bg(c, 0xff202020, 16));
+        box.setBackground(bg(c, 0xff171717, 16));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
         lp.setMargins(0, dp(c, 8), 0, dp(c, 8));
         parent.addView(box, lp);
@@ -99,6 +217,7 @@ public final class RottiImmersionPanel {
         button.setAllCaps(false);
         button.setTextColor(0xffeeeeee);
         button.setTextSize(15);
+        button.setBackgroundTintList(null);
         button.setBackground(bg(c, 0xff292929, 12));
         button.setMinHeight(dp(c, 48));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
@@ -129,7 +248,8 @@ public final class RottiImmersionPanel {
                     android.R.layout.simple_spinner_dropdown_item, RottiClassification.NAMES[i]);
             spinner.setAdapter(choices);
             spinner.setSelection(RottiClassification.index(i, RottiClassification.choice(p, i)));
-            if (external && i == 6) spinner.setSelection(3);
+            if (external && i == 0) spinner.setSelection(RottiClassification.index(0, "reading_audio"));
+            if (external && i == 6) spinner.setSelection(RottiClassification.index(6, "other"));
             fields[i] = spinner;
             body.addView(spinner);
         }
@@ -218,7 +338,7 @@ public final class RottiImmersionPanel {
 
         ScrollView scroll = new ScrollView(c);
         scroll.setFillViewport(true);
-        scroll.setBackgroundColor(0xff101010);
+        scroll.setBackgroundColor(0xff080808);
         LinearLayout box = new LinearLayout(c);
         box.setOrientation(LinearLayout.VERTICAL);
         int pad = Math.round(20 * c.getResources()
@@ -226,49 +346,135 @@ public final class RottiImmersionPanel {
         box.setPadding(pad, pad, pad, pad);
         scroll.addView(box);
 
-        LinearLayout daily = card(c, box);
-        heading(c, daily, "Tu objetivo de hoy");
-        TextView headline = text(c, daily, 32);
-        headline.setTypeface(null, android.graphics.Typeface.BOLD);
-        headline.setTextColor(GOLD);
+        TextView intro = heading(c, box, "Tu progreso");
+        intro.setTextSize(28);
+        TextView subtitle = text(c, box, 13);
+        subtitle.setText("Cada minuto cuenta  ·  Inmersión sin límites");
+        subtitle.setTextColor(0xffbdbdbd);
 
-        ProgressBar progress = new ProgressBar(c, null,
-                android.R.attr.progressBarStyleHorizontal);
-        progress.setMax(1000);
-        progress.setProgressTintList(ColorStateList.valueOf(GOLD));
-        daily.addView(progress, new LinearLayout.LayoutParams(-1, dp(c, 12)));
-        TextView remaining = text(c, daily, 15);
-        remaining.setTextColor(0xffbdbdbd);
+        LinearLayout daily = card(c, box);
+        TextView dailyTitle = heading(c, daily, "HOY");
+        dailyTitle.setTextColor(ORANGE);
+        dailyTitle.setLetterSpacing(0.12f);
+        GoalRing ring = new GoalRing(c);
+        daily.addView(ring, new LinearLayout.LayoutParams(-1, dp(c, 178)));
+        TextView remaining = text(c, daily, 16);
+        remaining.setGravity(android.view.Gravity.CENTER);
+        remaining.setTextColor(0xffeeeeee);
+        Button goal = new Button(c);
+        goal.setText("Cambiar meta diaria");
+        daily.addView(goal);
+        styleButton(c, goal);
+
+        LinearLayout quick = card(c, box);
+        heading(c, quick, "Sesión actual");
+        TextView session = text(c, quick, 14);
+        Button classify = new Button(c);
+        classify.setText("Cambiar etiquetas de reproducción");
+        quick.addView(classify);
+        styleButton(c, classify);
+        classify.setTextColor(ORANGE);
+        classify.setOnClickListener(v -> classificationDialog(c, p, false));
+        Button manual = new Button(c);
+        manual.setText("+  Registrar inmersión externa");
+        quick.addView(manual);
+        styleButton(c, manual);
+        manual.setTextColor(Color.BLACK);
+        manual.setBackground(bg(c, ORANGE, 12));
+        manual.setOnClickListener(v -> classificationDialog(c, p, true));
+
+        LinearLayout periodRow = new LinearLayout(c);
+        int[] periodSelection = {0};
+        Button[] periodButtons = new Button[4];
+        String[] periods = {"Hoy", "7 días", "30 días", "Todo"};
+        for (int i = 0; i < periods.length; i++) {
+            final int selected = i;
+            Button tab = new Button(c);
+            tab.setAllCaps(false);
+            tab.setText(periods[i]);
+            tab.setTextSize(13);
+            tab.setPadding(0, 0, 0, 0);
+            tab.setMinWidth(0);
+            tab.setMinimumWidth(0);
+            tab.setBackgroundTintList(null);
+            tab.setTextColor(i == 0 ? Color.BLACK : Color.WHITE);
+            tab.setBackground(bg(c, i == 0 ? ORANGE : 0xff242424, 10));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(c, 44), 1);
+            if (i != 0) lp.setMarginStart(dp(c, 5));
+            periodRow.addView(tab, lp);
+            periodButtons[i] = tab;
+            tab.setOnClickListener(v -> {
+                periodSelection[0] = selected;
+                for (int j = 0; j < periodButtons.length; j++) {
+                    periodButtons[j].setTextColor(j == selected ? Color.BLACK : Color.WHITE);
+                    periodButtons[j].setBackground(bg(c, j == selected ? ORANGE : 0xff242424, 10));
+                }
+            });
+        }
+        box.addView(periodRow);
+
+        LinearLayout modality = card(c, box);
+        heading(c, modality, "Modalidades de inmersión");
+        TextView selectedAmount = text(c, modality, 26);
+        selectedAmount.setTypeface(null, android.graphics.Typeface.BOLD);
+        selectedAmount.setTextColor(ORANGE);
+        String[] modeKeys = {"audiovisual_condensed", "audiovisual_original",
+                "audio_condensed", "audio_original", "reading_audio"};
+        StatLine[] modes = new StatLine[modeKeys.length];
+        for (int i = 0; i < modeKeys.length; i++) {
+            modes[i] = new StatLine(c, modality, RottiClassification.name(0, modeKeys[i]));
+        }
+        StatLine unclassified = new StatLine(c, modality, "Sin clasificar / histórico");
 
         LinearLayout split = card(c, box);
-        heading(c, split, "Tiempo de reproducción");
-        TextView screenOn = text(c, split, 17);
-        TextView screenOff = text(c, split, 17);
-        LinearLayout summary = card(c, box);
-        heading(c, summary, "Actividad acumulada");
-        TextView totals = text(c, summary, 16);
-        WeeklyChart weekChart = new WeeklyChart(c);
-        summary.addView(weekChart, new LinearLayout.LayoutParams(-1, dp(c, 116)));
+        heading(c, split, "Pantalla y origen");
+        StatLine screenOn = new StatLine(c, split, "Pantalla encendida");
+        StatLine screenOff = new StatLine(c, split, "Pantalla apagada");
+        StatLine external = new StatLine(c, split, "Registrada manualmente");
 
         LinearLayout classified = card(c, box);
-        heading(c, classified, "Estadísticas clasificadas");
-        TextView legend = text(c, classified, 13);
-        legend.setText("Cada categoría describe las mismas horas. Pantalla encendida no demuestra atención ni vídeo visible.");
+        heading(c, classified, "Desglose detallado");
+        TextView legend = text(c, classified, 12);
+        legend.setText("Elige una dimensión. No sumes dimensiones entre sí: son las mismas horas. Pantalla encendida no garantiza atención ni vídeo visible.");
         legend.setTextColor(0xffbdbdbd);
-        Spinner period = new Spinner(c);
-        period.setAdapter(new ArrayAdapter<>(c, android.R.layout.simple_spinner_dropdown_item,
-                new String[]{"Hoy", "Últimos 7 días", "Últimos 30 días", "Todo el historial"}));
-        classified.addView(period);
         Spinner axis = new Spinner(c);
         axis.setAdapter(new ArrayAdapter<>(c, android.R.layout.simple_spinner_dropdown_item,
                 RottiClassification.LABELS));
+        axis.setSelection(1);
         classified.addView(axis);
-        TextView breakdown = text(c, classified, 16);
-        Button classify = new Button(c);
-        classify.setText("Etiquetas de reproducción");
-        classified.addView(classify);
-        styleButton(c, classify);
-        classify.setOnClickListener(v -> classificationDialog(c, p, false));
+        LinearLayout breakdown = new LinearLayout(c);
+        breakdown.setOrientation(LinearLayout.VERTICAL);
+        classified.addView(breakdown);
+        int[] renderedAxis = {-1};
+        List<String> categoryKeys = new ArrayList<>();
+        List<StatLine> categoryLines = new ArrayList<>();
+        StatLine[] historicalLine = {null};
+
+        LinearLayout summary = card(c, box);
+        heading(c, summary, "Últimos siete días");
+        WeeklyChart weekChart = new WeeklyChart(c);
+        summary.addView(weekChart, new LinearLayout.LayoutParams(-1, dp(c, 132)));
+        TextView totals = text(c, summary, 15);
+        TextView records = text(c, summary, 14);
+        records.setTextColor(0xffcccccc);
+
+        LinearLayout milestone = card(c, box);
+        heading(c, milestone, "Tu camino a miles de horas");
+        TextView milestoneText = text(c, milestone, 24);
+        milestoneText.setTypeface(null, android.graphics.Typeface.BOLD);
+        milestoneText.setTextColor(ORANGE);
+        ProgressBar milestoneProgress = new ProgressBar(c, null, android.R.attr.progressBarStyleHorizontal);
+        milestoneProgress.setMax(1000);
+        milestoneProgress.setProgressTintList(ColorStateList.valueOf(ORANGE));
+        milestone.addView(milestoneProgress, new LinearLayout.LayoutParams(-1, dp(c, 8)));
+        TextView milestoneRemaining = text(c, milestone, 14);
+
+        LinearLayout libraryStats = card(c, box);
+        heading(c, libraryStats, "Por colección · histórico");
+        TextView collectionStats = text(c, libraryStats, 15);
+        TextView collectionNote = text(c, libraryStats, 12);
+        collectionNote.setText("Incluye títulos ya eliminados del dispositivo si fueron registrados.");
+        collectionNote.setTextColor(0xffbdbdbd);
 
         LinearLayout languageGoals = card(c, box);
         heading(c, languageGoals, "Metas por idioma");
@@ -303,7 +509,9 @@ public final class RottiImmersionPanel {
 
         
         androidx.appcompat.widget.SwitchCompat repeat = new androidx.appcompat.widget.SwitchCompat(c);
-        repeat.setText("Repeticion automatica");
+        repeat.setText("Repetición automática");
+        repeat.setThumbTintList(new ColorStateList(new int[][]{{android.R.attr.state_checked}, {}},
+                new int[]{ORANGE, 0xffbbbbbb}));
         repeat.setTextSize(16);
         repeat.setTextColor(Color.WHITE);
         repeat.setPadding(0, 16, 0, 16);
@@ -324,12 +532,6 @@ public final class RottiImmersionPanel {
                 c.startActivity(new Intent(c, RottiConvertActivity.class)));
 
         
-        Button manual = new Button(c);
-        manual.setText("Registrar inmersion externa");
-        actions.addView(manual);
-        styleButton(c, manual);
-        manual.setOnClickListener(v -> classificationDialog(c, p, true));
-
         Button archive = new Button(c);
         archive.setText("Historial permanente");
         actions.addView(archive);
@@ -360,11 +562,6 @@ public final class RottiImmersionPanel {
                 .setPositiveButton("Cerrar", null)
                 .show();
         });
-
-        Button goal = new Button(c);
-        goal.setText("Cambiar meta diaria");
-        actions.addView(goal);
-        styleButton(c, goal);
 
         Button export = new Button(c);
         export.setText("Compartir estadísticas CSV");
@@ -425,6 +622,7 @@ public final class RottiImmersionPanel {
         });
 
         LinearLayout recentCard = card(c, box);
+        heading(c, recentCard, "Historial diario");
         TextView recent = text(c, recentCard, 14);
 
         Handler handler = new Handler(Looper.getMainLooper());
@@ -444,80 +642,101 @@ public final class RottiImmersionPanel {
                 }
                 long total = now[0] + now[1] + now[2];
 
-                headline.setText(duration(total) + " / " + duration(target));
-                progress.setProgress((int) Math.min(1000,
-                        1000.0 * total / target));
-
+                ring.update(total, target);
                 remaining.setText(total >= target
                         ? "Meta diaria completada"
                         : "Faltan " + duration(target - total));
-
-                screenOn.setText("Pantalla encendida: " + duration(now[0]));
-                screenOff.setText("Pantalla apagada: " + duration(now[1]));
+                session.setText(RottiClassification.name(1, RottiClassification.choice(p, 1))
+                        + "  ·  " + RottiClassification.name(0, RottiClassification.choice(p, 0))
+                        + "\nAtención: " + RottiClassification.name(3, RottiClassification.choice(p, 3)));
 
                 long week = 0;
                 long month = 0;
                 long all = 0;
+                long best = 0;
                 String weekStart = date(-6);
                 String monthStart = date(-29);
-
-                StringBuilder list = new StringBuilder("Historial reciente\n\n");
+                StringBuilder list = new StringBuilder();
                 int count = 0;
-
-                for (Map.Entry<String, long[]> e
-                        : data.descendingMap().entrySet()) {
-                    long value = e.getValue()[0] + e.getValue()[1] + e.getValue()[2];
-                    all += value;
-                    if (e.getKey().compareTo(weekStart) >= 0
-                            && e.getKey().compareTo(today) <= 0) {
-                        week += value;
-                    }
-                    if (e.getKey().compareTo(monthStart) >= 0
-                            && e.getKey().compareTo(today) <= 0) {
-                        month += value;
-                    }
-                    if (count++ < 30) {
-                        list.append(e.getKey()).append("   ")
-                                .append(duration(value)).append("\n");
-                    }
+                for (Map.Entry<String, long[]> e : data.descendingMap().entrySet()) {
+                    long elapsed = sum(e.getValue());
+                    all += elapsed;
+                    best = Math.max(best, elapsed);
+                    if (e.getKey().compareTo(weekStart) >= 0 && e.getKey().compareTo(today) <= 0) week += elapsed;
+                    if (e.getKey().compareTo(monthStart) >= 0 && e.getKey().compareTo(today) <= 0) month += elapsed;
+                    if (count++ < 30) list.append(e.getKey()).append("   ").append(duration(elapsed)).append("\n");
                 }
-
-                totals.setText("Últimos 7 días: " + duration(week)
-                        + "\nÚltimos 30 días: " + duration(month)
-                        + "\nTotal histórico: " + duration(all));
-
-                
+                int streak = 0;
+                int startDay = total > 0 ? 0 : -1;
+                for (int i = startDay; i > -3660; i--) {
+                    long[] day = data.get(date(i));
+                    if (day == null || sum(day) == 0) break;
+                    streak++;
+                }
+                totals.setText("7 días   " + duration(week) + "\n30 días   " + duration(month)
+                        + "\nHistórico   " + duration(all));
+                records.setText("Promedio diario (7 días): " + duration(week / 7)
+                        + "\nMejor día: " + duration(best) + "\nRacha de actividad: " + streak + " días");
                 long next = (all / 3600000000L + 1) * 1000;
-                for (long h : new long[]{500,1000,2000,3000,5000,10000}) {
-                    if (all < h * 3600000L) {
-                        next = h;
-                        break;
-                    }
+                for (long h : new long[]{500, 1000, 2000, 3000, 5000, 10000}) {
+                    if (all < h * 3600000L) { next = h; break; }
                 }
-                totals.append("\nInmersion externa hoy: " + duration(now[2])
-                    + "\nProxima meta: " + next + " h"
-                    + "\nFaltan: " + duration(next * 3600000L - all));
-                recent.setText(list.toString());
-                int selected = period.getSelectedItemPosition();
-                int dimension = Math.max(0, axis.getSelectedItemPosition());
+                milestoneText.setText(duration(all) + " / " + next + " h");
+                milestoneProgress.setProgress((int) Math.min(1000, all * 1000.0 / (next * 3600000L)));
+                milestoneRemaining.setText("Faltan " + duration(Math.max(0, next * 3600000L - all)));
+                recent.setText(list.length() == 0 ? "Aún no hay sesiones registradas" : list.toString());
+
+                int selected = periodSelection[0];
                 String from = selected == 0 ? today : selected == 1 ? weekStart
                         : selected == 2 ? monthStart : "0000-00-00";
-                long selectedTotal = selected == 0 ? total : selected == 1 ? week : selected == 2 ? month : all;
+                long[] periodTime = screenTotals(data, from, today);
+                long selectedTotal = sum(periodTime);
+                selectedAmount.setText(duration(selectedTotal));
+                Map<String, Long> formats = RottiClassification.totals(p, from, today, 0);
+                long known = 0;
+                for (int i = 0; i < modes.length; i++) {
+                    long ms = value(formats, modeKeys[i]);
+                    modes[i].update(ms, selectedTotal);
+                    known += ms;
+                }
+                unclassified.update(Math.max(value(formats, "unknown"), Math.max(0, selectedTotal - known)), selectedTotal);
+                screenOn.update(periodTime[0], selectedTotal);
+                screenOff.update(periodTime[1], selectedTotal);
+                external.update(periodTime[2], selectedTotal);
+
+                int dimension = Math.max(0, axis.getSelectedItemPosition());
+                if (dimension != renderedAxis[0]) {
+                    renderedAxis[0] = dimension;
+                    breakdown.removeAllViews();
+                    categoryKeys.clear();
+                    categoryLines.clear();
+                    for (String key : RottiClassification.OPTIONS[dimension]) {
+                        if ("auto".equals(key) || "unknown".equals(key)) continue;
+                        categoryKeys.add(key);
+                        categoryLines.add(new StatLine(c, breakdown, RottiClassification.name(dimension, key)));
+                    }
+                    historicalLine[0] = new StatLine(c, breakdown, "Sin clasificar / histórico");
+                }
                 Map<String, Long> groups = RottiClassification.totals(p, from, today, dimension);
-                long classifiedMs = 0;
-                StringBuilder details = new StringBuilder();
-                for (Map.Entry<String, Long> entry : groups.entrySet()) {
-                    classifiedMs += entry.getValue();
-                    details.append(RottiClassification.name(dimension, entry.getKey()))
-                            .append("  ·  ").append(duration(entry.getValue())).append("\n");
+                long groupKnown = 0;
+                for (int i = 0; i < categoryKeys.size(); i++) {
+                    long ms = value(groups, categoryKeys.get(i));
+                    categoryLines.get(i).update(ms, selectedTotal);
+                    groupKnown += ms;
                 }
-                if (selectedTotal > classifiedMs) {
-                    details.append("Histórico sin etiquetas  ·  ").append(duration(selectedTotal - classifiedMs));
+                historicalLine[0].update(Math.max(value(groups, "unknown"), Math.max(0, selectedTotal - groupKnown)), selectedTotal);
+                boolean overlap = known > selectedTotal || groupKnown > selectedTotal;
+                legend.setText(overlap ? "Algunas categorías de un respaldo se solapan. No las sumes."
+                        : "No sumes dimensiones entre sí: son las mismas horas. Pantalla encendida no garantiza atención ni vídeo visible.");
+
+                List<Map.Entry<String, Long>> collectionRows = new ArrayList<>(collections(p).entrySet());
+                Collections.sort(collectionRows, (x, y) -> Long.compare(y.getValue(), x.getValue()));
+                StringBuilder collectionText = new StringBuilder();
+                for (Map.Entry<String, Long> entry : collectionRows) {
+                    if (entry.getValue() > 0) collectionText.append(entry.getKey()).append("  ·  ")
+                            .append(duration(entry.getValue())).append("\n");
                 }
-                if (classifiedMs > selectedTotal) {
-                    details.append("\nEl respaldo contiene categorías que se solapan; no sumarlas.");
-                }
-                breakdown.setText(details.length() == 0 ? "Todavía no hay tiempo registrado" : details.toString());
+                collectionStats.setText(collectionText.length() == 0 ? "Aún no hay tiempo por colección" : collectionText.toString());
                 weekChart.update(data, target);
                 Map<String, Long> byLanguage = RottiClassification.totals(p, today, today, 1);
                 StringBuilder goals = new StringBuilder();
@@ -580,6 +799,20 @@ public final class RottiImmersionPanel {
                     csv.append(k, 11, 21).append(",").append(parts[0]).append(",")
                             .append(parts[1]).append(",").append(entry.getValue()).append("\n");
                 }
+            }
+            csv.append("\ncoleccion,milisegundos\n");
+            for (Map.Entry<String, Long> e : collections(p).entrySet()) {
+                csv.append(csvCell(e.getKey())).append(",").append(e.getValue()).append("\n");
+            }
+            csv.append("\ntitulo,coleccion,pantalla_encendida_ms,pantalla_apagada_ms,llegadas_al_final\n");
+            for (String k : new TreeSet<>(p.getAll().keySet())) {
+                if (!k.startsWith("content_") || !k.endsWith("_title")) continue;
+                String id = k.substring(0, k.length() - 6);
+                csv.append(csvCell(p.getString(k, ""))).append(",")
+                        .append(csvCell(p.getString(id + "_collection", ""))).append(",")
+                        .append(p.getLong(id + "_on", 0)).append(",")
+                        .append(p.getLong(id + "_off", 0)).append(",")
+                        .append(p.getLong(id + "_completed", 0)).append("\n");
             }
             Intent share = new Intent(Intent.ACTION_SEND);
             share.setType("text/plain");
