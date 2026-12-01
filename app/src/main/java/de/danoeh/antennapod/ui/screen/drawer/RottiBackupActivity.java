@@ -11,6 +11,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Iterator;
 import java.util.Map;
 import org.json.JSONObject;
+import de.danoeh.antennapod.playback.service.RottiClassification;
 
 public class RottiBackupActivity extends Activity {
     
@@ -18,7 +19,7 @@ public class RottiBackupActivity extends Activity {
         JSONObject root = new JSONObject();
                 JSONObject values = new JSONObject();
                 root.put("format", "RottiImmersion");
-                root.put("version", 3);
+                root.put("version", 4);
                 root.put("goal_minutes", p.getInt("goal_minutes", 360));
 
                 for (Map.Entry<String, ?> e : p.getAll().entrySet()) {
@@ -53,6 +54,18 @@ public class RottiBackupActivity extends Activity {
                     }
                 }
                 root.put("content_aliases", aliases);
+                JSONObject classified = new JSONObject();
+                JSONObject preferences = new JSONObject();
+                for (Map.Entry<String, ?> e : p.getAll().entrySet()) {
+                    if (e.getValue() instanceof Long && RottiClassification.validKey(e.getKey())) {
+                        classified.put(e.getKey(), e.getValue());
+                    }
+                }
+                for (int i = 0; i < RottiClassification.AXES.length; i++) {
+                    preferences.put(RottiClassification.preference(i), RottiClassification.choice(p, i));
+                }
+                root.put("classified_history", classified);
+                root.put("classification_preferences", preferences);
 
 
                 
@@ -269,7 +282,7 @@ public class RottiBackupActivity extends Activity {
                         StandardCharsets.UTF_8));
 
                 if (!"RottiImmersion".equals(root.getString("format"))
-                        || (root.getInt("version") < 1 || root.getInt("version") > 3)) {
+                        || (root.getInt("version") < 1 || root.getInt("version") > 4)) {
                     throw new IOException("Respaldo incompatible");
                 }
 
@@ -343,6 +356,32 @@ public class RottiBackupActivity extends Activity {
                             throw new IOException("Conflicto de identidad del respaldo");
                         }
                         editor.putString(key, value);
+                    }
+                }
+
+                JSONObject classified = root.optJSONObject("classified_history");
+                if (classified != null) {
+                    Iterator<String> entries = classified.keys();
+                    while (entries.hasNext()) {
+                        String key = entries.next();
+                        long value = classified.getLong(key);
+                        if (!RottiClassification.validKey(key) || value < 0 || value > 172800000L) {
+                            throw new IOException("Registro clasificado inválido");
+                        }
+                        editor.putLong(key, Math.max(p.getLong(key, 0), value));
+                    }
+                }
+                JSONObject preferences = root.optJSONObject("classification_preferences");
+                if (preferences != null) {
+                    for (int i = 0; i < RottiClassification.AXES.length; i++) {
+                        String key = RottiClassification.preference(i);
+                        if (preferences.has(key)) {
+                            String value = preferences.getString(key);
+                            if (!RottiClassification.valid(i, value)) {
+                                throw new IOException("Etiqueta inválida");
+                            }
+                            editor.putString(key, value);
+                        }
                     }
                 }
 
