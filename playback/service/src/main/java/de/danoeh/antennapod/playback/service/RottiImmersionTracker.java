@@ -94,6 +94,7 @@ public void setContent(de.danoeh.antennapod.model.feed.FeedMedia media) {
 
         if (remoteKey != null) {
             contentKey = remoteKey;
+            repeated = repeated || prefs.getLong(remoteKey + "_completed", 0) > 0;
             return;
         }
 
@@ -221,6 +222,7 @@ public void setContent(de.danoeh.antennapod.model.feed.FeedMedia media) {
 
 
     private boolean screenOn;
+    private boolean videoVisible;
     private long last;
 
     private final Runnable tick = new Runnable() {
@@ -268,6 +270,7 @@ public void setContent(de.danoeh.antennapod.model.feed.FeedMedia media) {
         if (playing) {
             last = SystemClock.elapsedRealtime();
             screenOn = power != null && power.isInteractive();
+        videoVisible = RottiClassification.isVideoVisible();
             handler.postDelayed(tick, 2000);
         }
     }
@@ -295,7 +298,7 @@ public void setContent(de.danoeh.antennapod.model.feed.FeedMedia media) {
         long remaining = elapsed;
         SharedPreferences.Editor editor = prefs.edit();
 
-        String[] classification = RottiClassification.classify(prefs, currentMedia, screenOn, repeated);
+        String[] classification = RottiClassification.classify(prefs, currentMedia, screenOn && videoVisible, repeated);
         while (remaining > 0) {
             Calendar day = Calendar.getInstance();
             day.setTimeInMillis(start);
@@ -330,5 +333,6 @@ public void setContent(de.danoeh.antennapod.model.feed.FeedMedia media) {
         editor.apply();
         refreshWidget(false);
         screenOn = power != null && power.isInteractive();
+        videoVisible = RottiClassification.isVideoVisible();
     }
 }
