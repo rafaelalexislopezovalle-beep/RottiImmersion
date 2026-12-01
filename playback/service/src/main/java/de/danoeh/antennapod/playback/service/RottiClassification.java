@@ -13,7 +13,7 @@ public final class RottiClassification {
     public static final String[] LABELS = {"Modalidad", "Idioma", "Contenido", "Atención", "Novedad", "Subtítulos", "Origen"};
     public static final String[][] OPTIONS = {
         {"auto", "audiovisual_condensed", "audiovisual_original", "audio_condensed", "audio_original", "reading_audio", "unknown"},
-        {"unknown", "ru", "fr", "en", "es", "other"},
+        {"ru", "fr", "en", "es", "other", "unknown"},
         {"auto", "movie", "series", "podcast", "audiobook", "other", "unknown"},
         {"unknown", "active", "semiactive", "passive"},
         {"auto", "new", "repeated", "unknown"},
@@ -22,7 +22,7 @@ public final class RottiClassification {
     };
     public static final String[][] NAMES = {
         {"Automático", "Audiovisual condensada", "Audiovisual original", "Auditiva condensada", "Auditiva original", "Lectura + audio", "Sin clasificar"},
-        {"Sin clasificar", "Ruso", "Francés", "Inglés", "Español", "Otro"},
+        {"Ruso", "Francés", "Inglés", "Español", "Otro", "Sin clasificar"},
         {"Automático", "Película", "Serie", "Podcast", "Audiolibro", "Otro", "Sin clasificar"},
         {"Sin clasificar", "Activa", "Semiactiva", "Pasiva"},
         {"Automático", "Nuevo", "Repetido", "Sin clasificar"},
