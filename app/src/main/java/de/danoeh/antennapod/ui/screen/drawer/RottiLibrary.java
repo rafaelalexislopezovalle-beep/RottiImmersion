@@ -290,6 +290,7 @@ public static void show(Activity a) {
             if (worker == null || worker.isShutdown() || !isAttachedToWindow()) return;
             if (task != null && !task.isDone()) return;
             final int request = ++generation;
+            status.setVisibility(View.VISIBLE);
             status.setText("Cargando biblioteca...");
             task = worker.submit(() -> {
                 try {
@@ -614,7 +615,7 @@ public static void show(Activity a) {
             horizontal.setNestedScrollingEnabled(false);
 
             row.addView(horizontal,
-                new LinearLayout.LayoutParams(-1, dp(activity, 268)));
+                new LinearLayout.LayoutParams(-1, dp(activity, 310)));
 
             return new ShelfHolder(row, title, horizontal);
         }
@@ -653,14 +654,16 @@ public static void show(Activity a) {
         final TextView title;
         final TextView details;
         final ProgressBar progress;
+        final Button mp3;
 
         Card(LinearLayout root, ImageView cover, TextView title,
-             TextView details, ProgressBar progress) {
+             TextView details, ProgressBar progress, Button mp3) {
             super(root);
             this.cover = cover;
             this.title = title;
             this.details = details;
             this.progress = progress;
+            this.mp3 = mp3;
         }
     }
 
@@ -740,7 +743,16 @@ public static void show(Activity a) {
             card.addView(progress, new LinearLayout.LayoutParams(
                     -1, dp(activity, 4)));
 
-            return new Card(card, image, title, details, progress);
+            Button mp3 = action(activity, "Convertir MP3", false);
+            mp3.setTextSize(11);
+            mp3.setMinWidth(0);
+            mp3.setMinimumWidth(0);
+            mp3.setPadding(0, 0, 0, 0);
+            mp3.setTextColor(ORANGE);
+            LinearLayout.LayoutParams mp3Params = new LinearLayout.LayoutParams(-1, dp(activity, 48));
+            mp3Params.setMargins(dp(activity, 5), dp(activity, 4), dp(activity, 5), 0);
+            card.addView(mp3, mp3Params);
+            return new Card(card, image, title, details, progress, mp3);
         }
 
         @Override
@@ -767,6 +779,9 @@ public static void show(Activity a) {
             if (item.isPlayed()) card.details.append("  ·  VISTO");
 
             
+            card.mp3.setVisibility(video ? View.VISIBLE : View.GONE);
+            card.mp3.setOnClickListener(v -> convert(activity, item, close));
+            card.mp3.setContentDescription("Convertir " + item.getTitle() + " a MP3");
             card.itemView.setOnClickListener(v -> play(activity, item, close));
             card.itemView.setOnLongClickListener(v -> {
                 String[] actions = video ? new String[]{"Reproducir", "Detalles", "Convertir a MP3"}
