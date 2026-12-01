@@ -465,8 +465,8 @@ public static void show(Activity a) {
                 Uri poster = link == null ? null : images.get(stem(link));
                 if (poster == null && item.getTitle() != null) poster = images.get(stem(item.getTitle()));
                 if (poster == null) {
-                    String source = item.getMedia().getLocalFileUrl();
-                    String last = source == null ? null : Uri.parse(source).getLastPathSegment();
+                    String itemSource = item.getMedia().getLocalFileUrl();
+                    String last = itemSource == null ? null : Uri.parse(itemSource).getLastPathSegment();
                     if (last != null) poster = images.get(stem(new File(last).getName()));
                 }
 
