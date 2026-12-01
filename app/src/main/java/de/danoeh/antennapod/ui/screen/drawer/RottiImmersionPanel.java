@@ -32,6 +32,7 @@ public final class RottiImmersionPanel {
     private static TextView text(Context c, LinearLayout box, int size) {
         TextView t = new TextView(c);
         t.setTextSize(size);
+        t.setTextColor(Color.WHITE);
         t.setPadding(0, 12, 0, 12);
         box.addView(t);
         return t;
@@ -57,10 +58,17 @@ public final class RottiImmersionPanel {
     }
 
     public static void show(Context c) {
+        new AlertDialog.Builder(c).setTitle("RottiImmersion")
+                .setView(createContent(c)).setPositiveButton("Cerrar", null).show();
+    }
+
+    public static ScrollView createContent(Context c) {
         SharedPreferences p = c.getSharedPreferences(
                 "rotti_immersion", Context.MODE_PRIVATE);
 
         ScrollView scroll = new ScrollView(c);
+        scroll.setFillViewport(true);
+        scroll.setBackgroundColor(0xff131313);
         LinearLayout box = new LinearLayout(c);
         box.setOrientation(LinearLayout.VERTICAL);
         int pad = Math.round(20 * c.getResources()
@@ -86,6 +94,7 @@ public final class RottiImmersionPanel {
         androidx.appcompat.widget.SwitchCompat repeat = new androidx.appcompat.widget.SwitchCompat(c);
         repeat.setText("Repeticion automatica");
         repeat.setTextSize(16);
+        repeat.setTextColor(Color.WHITE);
         repeat.setPadding(0, 16, 0, 16);
         repeat.setChecked(p.getBoolean("repeat_enabled", false));
 
@@ -341,14 +350,15 @@ public final class RottiImmersionPanel {
                     "Exportar estadísticas"));
         });
 
-        AlertDialog dialog = new AlertDialog.Builder(c)
-                .setTitle("RottiImmersion")
-                .setView(scroll)
-                .setPositiveButton("Cerrar", null)
-                .create();
-
-        dialog.setOnDismissListener(d -> handler.removeCallbacks(update));
-        dialog.show();
-        handler.post(update);
+        scroll.addOnAttachStateChangeListener(new android.view.View.OnAttachStateChangeListener() {
+            @Override public void onViewAttachedToWindow(android.view.View v) {
+                handler.removeCallbacks(update);
+                handler.post(update);
+            }
+            @Override public void onViewDetachedFromWindow(android.view.View v) {
+                handler.removeCallbacks(update);
+            }
+        });
+        return scroll;
     }
 }
