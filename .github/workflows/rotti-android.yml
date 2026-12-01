@@ -1,0 +1,118 @@
+name: RottiImmersion Android
+on:
+  push:
+    branches: [rotti-device-1.2]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rotti-android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/rotti-device-1.2'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Java 25
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Android SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;28.2.13676358" "cmake;3.22.1"
+      - name: Compile, unit tests and lint
+        run: bash ./gradlew :app:assembleFreeDebug :app:testFreeDebugUnitTest :app:lintFreeDebug --no-daemon --max-workers=2 --console=plain
+      - name: Stage APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p ci-output
+          cp app/build/outputs/apk/free/debug/app-free-debug.apk ci-output/input.apk
+      - name: Transfer build to isolated signing job
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: rotti-build-intermediate
+          path: ci-output/input.apk
+          retention-days: 1
+          if-no-files-found: error
+          compression-level: 0
+
+  sign:
+    needs: build
+    if: github.ref == 'refs/heads/rotti-device-1.2'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: rotti-signing
+    steps:
+      - name: Java 25
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Android signing tools
+        run: sdkmanager "build-tools;36.0.0"
+      - name: Download tested build
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: rotti-build-intermediate
+          path: input
+      - name: Sign and verify original certificate
+        shell: bash
+        env:
+          ROTTI_KEYSTORE_B64: ${{ secrets.ROTTI_KEYSTORE_B64 }}
+          EXPECTED_CERT: efcd4bc958ee4ac3941c6b17d3d6848712f02e2b07104436de67c661a5892dfa
+        run: |
+          set -euo pipefail
+          umask 077
+          if [ -z "$ROTTI_KEYSTORE_B64" ]; then
+            echo "::error::Missing ROTTI_KEYSTORE_B64 in the rotti-signing environment."
+            exit 1
+          fi
+          key="$(mktemp "$RUNNER_TEMP/rotti-key.XXXXXX")"
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$ROTTI_KEYSTORE_B64" | base64 --decode > "$key"
+          unset ROTTI_KEYSTORE_B64
+          export ROTTI_DEBUG_PASSWORD=android
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          package="$("$tools/aapt" dump badging input/input.apk | grep '^package:')"
+          [[ "$package" == *"name='com.rotti.immersion'"* ]]
+          version="$(printf '%s\n' "$package" | sed -n "s/.*versionName='\([^']*\)'.*/\1/p")"
+          [[ "$version" =~ ^[0-9A-Za-z._-]+$ ]]
+          mkdir -p signed
+          out="signed/RottiImmersion-v${version}.apk"
+          "$tools/apksigner" sign --ks "$key" --ks-key-alias androiddebugkey \
+            --ks-pass env:ROTTI_DEBUG_PASSWORD --key-pass env:ROTTI_DEBUG_PASSWORD \
+            --v1-signing-enabled true --v2-signing-enabled true \
+            --out "$out" input/input.apk
+          rm -f "$key"
+          unset ROTTI_DEBUG_PASSWORD
+          "$tools/apksigner" verify --verbose --print-certs "$out" > "$RUNNER_TEMP/rotti-cert.txt"
+          cert="$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "$RUNNER_TEMP/rotti-cert.txt")"
+          [[ "$cert" == "$EXPECTED_CERT" ]]
+          [[ "$(grep -cE '^Signer #[0-9]+ certificate SHA-256 digest:' "$RUNNER_TEMP/rotti-cert.txt")" == 1 ]]
+          (cd signed && sha256sum -- *.apk > SHA256SUMS.txt)
+          printf 'Commit: %s\n%s\n' "$GITHUB_SHA" "$package" > signed/BUILD.txt
+      - name: Upload signed APK
+        id: apk
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: RottiImmersion-APK
+          path: signed/
+          retention-days: 30
+          if-no-files-found: error
+          compression-level: 0
+      - name: Download link
+        env:
+          APK_URL: ${{ steps.apk.outputs.artifact-url }}
+        run: printf '### RottiImmersion: APK signed and verified\n\n[Download APK (ZIP)](%s)\n' "$APK_URL" >> "$GITHUB_STEP_SUMMARY"
