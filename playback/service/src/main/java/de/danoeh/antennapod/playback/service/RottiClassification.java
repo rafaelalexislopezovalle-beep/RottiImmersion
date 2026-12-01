@@ -9,8 +9,8 @@ import java.util.TreeMap;
 
 /** Independent dimensions of the same elapsed time; never added together. */
 public final class RottiClassification {
-    public static final String[] AXES = {"format", "language", "kind", "attention", "repeat", "subtitles", "origin"};
-    public static final String[] LABELS = {"Modalidad", "Idioma", "Contenido", "Atención", "Novedad", "Subtítulos", "Origen"};
+    public static final String[] AXES = {"format", "language", "kind", "attention", "repeat", "subtitles", "origin", "universe"};
+    public static final String[] LABELS = {"Modalidad", "Idioma", "Contenido", "Atención", "Novedad", "Subtítulos", "Origen", "Universo"};
     public static final String[][] OPTIONS = {
         {"auto", "audiovisual_condensed", "audiovisual_original", "audio_condensed", "audio_original", "reading_audio", "unknown"},
         {"ru", "fr", "en", "es", "other", "unknown"},
@@ -18,7 +18,8 @@ public final class RottiClassification {
         {"unknown", "active", "semiactive", "passive"},
         {"auto", "new", "repeated", "unknown"},
         {"unknown", "none", "native", "target", "other"},
-        {"auto", "local", "rss", "elevenreader", "boox", "youtube", "other", "unknown"}
+        {"auto", "local", "rss", "elevenreader", "boox", "youtube", "other", "unknown"},
+        {"auto", "marvel", "dc", "pixar", "disney", "other", "unknown"}
     };
     public static final String[][] NAMES = {
         {"Automático", "Audiovisual condensada", "Audiovisual original", "Auditiva condensada", "Auditiva original", "Lectura + audio", "Sin clasificar"},
@@ -27,9 +28,24 @@ public final class RottiClassification {
         {"Sin clasificar", "Activa", "Semiactiva", "Pasiva"},
         {"Automático", "Nuevo", "Repetido", "Sin clasificar"},
         {"Sin clasificar", "Sin subtítulos", "Idioma nativo", "Idioma objetivo", "Otro"},
-        {"Automático", "Archivo local", "Podcast RSS", "ElevenReader", "BOOXReader", "YouTube", "Otro", "Sin clasificar"}
+        {"Automático", "Archivo local", "Podcast RSS", "ElevenReader", "BOOXReader", "YouTube", "Otro", "Sin clasificar"},
+        {"Automático", "Marvel", "DC", "Pixar", "Disney", "Otro", "Sin clasificar"}
     };
+    private static volatile boolean videoVisible;
+
     private RottiClassification() { }
+
+    public static void setVideoVisible(boolean visible) { videoVisible = visible; }
+    public static boolean isVideoVisible() { return videoVisible; }
+
+    public static String inferFormat(String words, boolean video, boolean visible) {
+        String lower = words == null ? "" : words.toLowerCase(Locale.ROOT);
+        boolean condensed = lower.contains("condens") || lower.contains("dialogos")
+                || lower.contains("diálogos") || lower.contains("dialogues")
+                || lower.contains("condensé") || lower.contains("диалог");
+        if (video && visible) return condensed ? "audiovisual_condensed" : "audiovisual_original";
+        return condensed ? "audio_condensed" : "audio_original";
+    }
     public static String preference(int axis) { return "rotti_class_" + AXES[axis]; }
     public static String choice(SharedPreferences p, int axis) {
         String value = p.getString(preference(axis), OPTIONS[axis][0]);
@@ -61,22 +77,23 @@ public final class RottiClassification {
                 + " " + media.getLocalFileUrl()).toLowerCase(Locale.ROOT);
         boolean local = media != null && media.getItem() != null && media.getItem().getFeed() != null
                 && media.getItem().getFeed().isLocalFeed();
-        boolean condensed = words.contains("condens") || words.contains("dialogos") || words.contains("diálogos");
-        boolean original = words.contains("original") || words.contains("uncut");
         for (int i = 0; i < result.length; i++) result[i] = choice(p, i);
         if ("auto".equals(result[0])) {
-            result[0] = condensed ? (video && screenOn ? "audiovisual_condensed" : "audio_condensed")
-                    : original ? (video && screenOn ? "audiovisual_original" : "audio_original") : "unknown";
+            result[0] = media == null ? "unknown" : inferFormat(words, video, screenOn);
         }
         if ("auto".equals(result[2])) {
             result[2] = words.contains("audiobook") || words.contains("audiolibro") ? "audiobook"
                     : !local && media != null ? "podcast"
                     : words.matches("(?s).*s[0-9]{1,2}[ ._-]*e[0-9]{1,3}.*") || words.contains("temporada") ? "series"
-                    : words.contains("mcu") || words.contains("pixar") || words.contains("marvel") || words.contains("película")
+                    : !RottiUniverse.universe(media == null ? "" : media.getFeedTitle(), media == null ? "" : media.getEpisodeTitle()).isEmpty() || words.contains("película")
                     || words.contains("pelicula") || words.contains("movies") ? "movie" : "unknown";
         }
         if ("auto".equals(result[4])) result[4] = media == null ? "unknown" : repeated ? "repeated" : "new";
         if ("auto".equals(result[6])) result[6] = media == null ? "unknown" : local ? "local" : "rss";
+        if ("auto".equals(result[7])) {
+            String universe = media == null ? "" : RottiUniverse.universe(media.getFeedTitle(), media.getEpisodeTitle());
+            result[7] = universe.isEmpty() ? "unknown" : universe.toLowerCase(Locale.ROOT);
+        }
         return result;
     }
 
