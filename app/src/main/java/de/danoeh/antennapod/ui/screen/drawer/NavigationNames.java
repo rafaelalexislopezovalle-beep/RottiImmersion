@@ -17,6 +17,9 @@ import de.danoeh.antennapod.ui.statistics.StatisticsFragment;
 public abstract class NavigationNames {
     public static @DrawableRes int getDrawable(String tag) {
         switch (tag) {
+            case RottiScreenFragment.CINEMA: return R.drawable.rotti_ic_cinema;
+            case RottiScreenFragment.IMMERSION: return R.drawable.ic_chart_box;
+            case RottiScreenFragment.LEGACY_HOME: return R.drawable.ic_home;
             case HomeFragment.TAG:
                 return R.drawable.ic_home;
             case QueueFragment.TAG:
@@ -44,6 +47,9 @@ public abstract class NavigationNames {
 
     public static @StringRes int getLabel(String tag) {
         switch (tag) {
+            case RottiScreenFragment.CINEMA: return R.string.rotti_cinema;
+            case RottiScreenFragment.IMMERSION: return R.string.rotti_immersion;
+            case RottiScreenFragment.LEGACY_HOME: return R.string.rotti_legacy_home;
             case HomeFragment.TAG:
                 return R.string.home_label;
             case QueueFragment.TAG:
@@ -73,6 +79,9 @@ public abstract class NavigationNames {
 
     public static @StringRes int getShortLabel(String tag) {
         switch (tag) {
+            case RottiScreenFragment.CINEMA: return R.string.rotti_cinema;
+            case RottiScreenFragment.IMMERSION: return R.string.rotti_immersion;
+            case RottiScreenFragment.LEGACY_HOME: return R.string.rotti_legacy_home;
             case HomeFragment.TAG:
                 return R.string.home_label_short;
             case QueueFragment.TAG:
@@ -102,6 +111,9 @@ public abstract class NavigationNames {
 
     public static int getBottomNavigationItemId(String tag) {
         switch (tag) {
+            case RottiScreenFragment.CINEMA: return R.id.rotti_nav_cinema;
+            case RottiScreenFragment.IMMERSION: return R.id.rotti_nav_immersion;
+            case RottiScreenFragment.LEGACY_HOME: return R.id.rotti_nav_legacy_home;
             case QueueFragment.TAG:
                 return R.id.bottom_navigation_queue;
             case InboxFragment.TAG:
@@ -127,7 +139,13 @@ public abstract class NavigationNames {
     }
 
     public static String getBottomNavigationFragmentTag(int id) {
-        if (id == R.id.bottom_navigation_queue) {
+        if (id == R.id.rotti_nav_cinema) {
+            return RottiScreenFragment.CINEMA;
+        } else if (id == R.id.rotti_nav_immersion) {
+            return RottiScreenFragment.IMMERSION;
+        } else if (id == R.id.rotti_nav_legacy_home) {
+            return RottiScreenFragment.LEGACY_HOME;
+        } else if (id == R.id.bottom_navigation_queue) {
             return QueueFragment.TAG;
         } else if (id == R.id.bottom_navigation_inbox) {
             return InboxFragment.TAG;
