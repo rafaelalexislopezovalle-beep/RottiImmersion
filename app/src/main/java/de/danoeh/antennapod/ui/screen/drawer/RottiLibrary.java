@@ -11,7 +11,6 @@ import android.widget.*;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
 import androidx.recyclerview.widget.RecyclerView;
-import androidx.recyclerview.widget.GridLayoutManager;
 
 import com.bumptech.glide.Glide;
 
@@ -49,106 +48,206 @@ public final class RottiLibrary {
 
     
 public static void show(Activity a) {
-        LinearLayout root = new LinearLayout(a);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(0xff101010);
-        root.setPadding(dp(a, 12), dp(a, 16), dp(a, 12), dp(a, 8));
-
-        TextView brand = new TextView(a);
-        brand.setText("ROTTIIMMERSION");
-        brand.setTextSize(23);
-        brand.setTextColor(GOLD);
-        brand.setTypeface(null, android.graphics.Typeface.BOLD);
-        root.addView(brand);
-
-        TextView subtitle = new TextView(a);
-        subtitle.setText("Tu cine. Tu idioma. Tu progreso.");
-        subtitle.setTextColor(0xffaaaaaa);
-        subtitle.setPadding(0, dp(a, 5), 0, dp(a, 12));
-        root.addView(subtitle);
-
-        TextView status = new TextView(a);
-        status.setTextColor(Color.LTGRAY);
-        status.setText("Cargando biblioteca...");
-        root.addView(status);
-
-        RecyclerView shelves = new RecyclerView(a);
-        shelves.setLayoutManager(
-            new androidx.recyclerview.widget.LinearLayoutManager(a));
-        root.addView(shelves, new LinearLayout.LayoutParams(-1, 0, 1));
-
-        AlertDialog dialog = new AlertDialog.Builder(a)
-            .setView(root)
-            .setPositiveButton("Cerrar", null)
-            .create();
-
-        ExecutorService worker = Executors.newSingleThreadExecutor();
-
-        dialog.setOnDismissListener(d -> worker.shutdownNow());
+        AlertDialog dialog = new AlertDialog.Builder(a).setPositiveButton("Cerrar", null).create();
+        dialog.setView(new CinemaView(a, true, dialog::dismiss));
         dialog.show();
+        if (dialog.getWindow() != null) dialog.getWindow().setLayout(-1, -1);
+    }
 
-        if (dialog.getWindow() != null) {
-            dialog.getWindow().setLayout(-1, -1);
+    public static final class CinemaView extends LinearLayout {
+        private final Activity activity;
+        private final Runnable close;
+        private final RecyclerView shelves;
+        private final TextView status;
+        private final EditText search;
+        private final android.os.Handler handler = new android.os.Handler(android.os.Looper.getMainLooper());
+        private final TextView goalText;
+        private final ProgressBar goalProgress;
+        private final android.content.SharedPreferences prefs;
+        private ExecutorService worker;
+        private java.util.concurrent.Future<?> task;
+        private int generation;
+        private List<CinemaShelf> allRows = new ArrayList<>();
+        private java.util.Map<Long, Uri> posters = new java.util.HashMap<>();
+
+        public CinemaView(Activity a, boolean home, Runnable close) {
+            super(a);
+            activity = a;
+            this.close = close;
+            prefs = a.getSharedPreferences("rotti_immersion", android.content.Context.MODE_PRIVATE);
+            setOrientation(VERTICAL);
+            setBackgroundColor(DARK);
+            setPadding(dp(a, 12), dp(a, 8), dp(a, 12), dp(a, 8));
+            if (home) {
+                LinearLayout goal = new LinearLayout(a);
+                goal.setOrientation(VERTICAL);
+                goal.setPadding(dp(a, 16), dp(a, 12), dp(a, 16), dp(a, 12));
+                goal.setBackground(background(a, 0xff292219));
+                TextView label = new TextView(a);
+                label.setText("INMERSIÓN DE HOY");
+                label.setTextColor(GOLD);
+                label.setTextSize(12);
+                goal.addView(label);
+                goalText = new TextView(a);
+                goalText.setTextColor(Color.WHITE);
+                goalText.setTextSize(22);
+                goalText.setTypeface(null, android.graphics.Typeface.BOLD);
+                goal.addView(goalText);
+                goalProgress = new ProgressBar(a, null, android.R.attr.progressBarStyleHorizontal);
+                goalProgress.setMax(1000);
+                goalProgress.setProgressTintList(android.content.res.ColorStateList.valueOf(GOLD));
+                goal.addView(goalProgress, new LinearLayout.LayoutParams(-1, dp(a, 12)));
+                goal.setOnClickListener(v -> RottiImmersionPanel.show(a));
+                goal.setContentDescription("Ver estadísticas de inmersión");
+                addView(goal);
+            } else {
+                goalText = null;
+                goalProgress = null;
+            }
+            TextView subtitle = new TextView(a);
+            subtitle.setText("Tu cine. Tu idioma. Tu progreso.");
+            subtitle.setTextColor(0xffbdbdbd);
+            subtitle.setTextSize(14);
+            subtitle.setPadding(0, dp(a, 10), 0, dp(a, 6));
+            addView(subtitle);
+            LinearLayout controls = new LinearLayout(a);
+            controls.setOrientation(HORIZONTAL);
+            controls.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            search = new EditText(a);
+            search.setSingleLine(true);
+            search.setTextSize(15);
+            search.setHint("Buscar en mis colecciones");
+            search.setTextColor(Color.WHITE);
+            search.setHintTextColor(0xffbdbdbd);
+            search.setBackgroundTintList(android.content.res.ColorStateList.valueOf(GOLD));
+            controls.addView(search, new LinearLayout.LayoutParams(0, -2, 1));
+            Button refresh = new Button(a);
+            refresh.setText("Actualizar");
+            refresh.setOnClickListener(v -> refresh());
+            controls.addView(refresh);
+            addView(controls);
+            status = new TextView(a);
+            status.setTextColor(Color.LTGRAY);
+            status.setText("Cargando biblioteca...");
+            status.setTextSize(13);
+            addView(status);
+            shelves = new RecyclerView(a);
+            shelves.setLayoutManager(new androidx.recyclerview.widget.LinearLayoutManager(a));
+            addView(shelves, new LinearLayout.LayoutParams(-1, 0, 1));
+            search.addTextChangedListener(new android.text.TextWatcher() {
+                @Override public void beforeTextChanged(CharSequence x, int start, int count, int after) { }
+                @Override public void onTextChanged(CharSequence x, int start, int before, int count) { renderRows(); }
+                @Override public void afterTextChanged(android.text.Editable x) { }
+            });
+            setFocusableInTouchMode(true);
+            requestFocus();
         }
 
-        worker.execute(() -> {
-            try {
-                List<CinemaShelf> rows = new ArrayList<>();
-                List<FeedItem> resume = new ArrayList<>();
-                java.util.Map<Long, Uri> posters = new java.util.HashMap<>();
-
-                for (Feed feed : DBReader.getFeedList()) {
-                    if (Thread.currentThread().isInterrupted()) return;
-                    if (!feed.isLocalFeed()) continue;
-
-                    List<FeedItem> movies = new ArrayList<>();
-
-                    for (FeedItem item : DBReader.getFeedItemList(
-                            feed, FeedItemFilter.unfiltered(),
-                            SortOrder.EPISODE_TITLE_A_Z, 0, 10000)) {
-
-                        FeedMedia media = item.getMedia();
-                        if (media == null) continue;
-
-                        movies.add(item);
-
-                        if (media.getPosition() > 0
-                                && media.getDuration() > 0
-                                && media.getPosition() < media.getDuration()) {
-                            resume.add(item);
-                        }
-                    }
-
-                    findPosters(a, movies, posters);
-
-                    if (!movies.isEmpty()) {
-                        rows.add(new CinemaShelf(feed.getTitle(), movies));
-                    }
-                }
-
-                if (!resume.isEmpty()) {
-                    rows.add(0, new CinemaShelf("Continuar viendo", resume));
-                }
-
-                a.runOnUiThread(() -> {
-                    if (!dialog.isShowing()) return;
-
-                    status.setText(rows.isEmpty()
-                        ? "Importa carpetas locales desde AntennaPod."
-                        : "Desliza para explorar tus colecciones");
-
-                    shelves.setAdapter(
-                        new CinemaAdapter(a, dialog, rows, posters));
-                });
-
-            } catch (Exception e) {
-                a.runOnUiThread(() -> {
-                    if (dialog.isShowing()) {
-                        status.setText("Error: " + e.getMessage());
-                    }
-                });
+        private final Runnable goalTick = new Runnable() {
+            @Override public void run() {
+                if (!isAttachedToWindow() || goalText == null) return;
+                String date = new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.ROOT)
+                        .format(new java.util.Date());
+                long total = prefs.getLong(date + "_screen_on", 0)
+                        + prefs.getLong(date + "_screen_off", 0)
+                        + prefs.getLong(date + "_external", 0);
+                long target = Math.max(1, prefs.getInt("goal_minutes", 360)) * 60000L;
+                goalText.setText(duration(total) + " / " + duration(target));
+                goalProgress.setProgress((int) Math.max(0, Math.min(1000, total * 1000.0 / target)));
+                handler.postDelayed(this, 2000);
             }
-        });
+        };
+
+        private static String duration(long ms) {
+            long m = ms / 60000;
+            return (m / 60) + " h " + (m % 60) + " min";
+        }
+
+        @Override protected void onAttachedToWindow() {
+            super.onAttachedToWindow();
+            worker = Executors.newSingleThreadExecutor();
+            handler.post(goalTick);
+            refresh();
+        }
+
+        @Override protected void onDetachedFromWindow() {
+            generation++;
+            handler.removeCallbacks(goalTick);
+            if (task != null) task.cancel(true);
+            if (worker != null) worker.shutdownNow();
+            worker = null;
+            super.onDetachedFromWindow();
+        }
+
+        public void refresh() {
+            if (worker == null || worker.isShutdown() || !isAttachedToWindow()) return;
+            if (task != null && !task.isDone()) return;
+            final int request = ++generation;
+            status.setText("Cargando biblioteca...");
+            task = worker.submit(() -> {
+                try {
+                    List<CinemaShelf> rows = new ArrayList<>();
+                    List<FeedItem> resume = new ArrayList<>();
+                    java.util.Map<Long, Uri> images = new java.util.HashMap<>();
+                    for (Feed feed : DBReader.getFeedList()) {
+                        if (Thread.currentThread().isInterrupted()) return;
+                        if (!feed.isLocalFeed()) continue;
+                        List<FeedItem> movies = new ArrayList<>();
+                        for (FeedItem item : DBReader.getFeedItemList(feed, FeedItemFilter.unfiltered(),
+                                SortOrder.EPISODE_TITLE_A_Z, 0, 10000)) {
+                            if (Thread.currentThread().isInterrupted()) return;
+                            FeedMedia media = item.getMedia();
+                            if (media == null) continue;
+                            movies.add(item);
+                            if (!item.isPlayed() && media.getPosition() > 0
+                                    && media.getDuration() > 0 && media.getPosition() < media.getDuration()) {
+                                resume.add(item);
+                            }
+                        }
+                        findPosters(activity, movies, images);
+                        if (!movies.isEmpty()) rows.add(new CinemaShelf(feed.getTitle(), movies));
+                    }
+                    java.util.Collections.sort(resume, (x, y) -> Long.compare(
+                            y.getMedia().getLastPlayedTimeStatistics(), x.getMedia().getLastPlayedTimeStatistics()));
+                    if (!resume.isEmpty()) rows.add(0, new CinemaShelf("Continuar viendo", resume));
+                    activity.runOnUiThread(() -> {
+                        if (!isAttachedToWindow() || request != generation) return;
+                        allRows = rows;
+                        posters = images;
+                        renderRows();
+                    });
+                } catch (Exception e) {
+                    activity.runOnUiThread(() -> {
+                        if (isAttachedToWindow() && request == generation) {
+                            status.setText("No se pudo cargar la biblioteca. Pulsa Actualizar.");
+                        }
+                    });
+                }
+            });
+        }
+
+        private void renderRows() {
+            String query = search.getText().toString().trim().toLowerCase(java.util.Locale.ROOT);
+            List<CinemaShelf> filtered = new ArrayList<>();
+            for (CinemaShelf row : allRows) {
+                if (query.isEmpty()) {
+                    filtered.add(row);
+                    continue;
+                }
+                List<FeedItem> matching = new ArrayList<>();
+                for (FeedItem item : row.items) {
+                    if ((row.name != null && row.name.toLowerCase(java.util.Locale.ROOT).contains(query))
+                            || (item.getTitle() != null && item.getTitle().toLowerCase(java.util.Locale.ROOT).contains(query))) {
+                        matching.add(item);
+                    }
+                }
+                if (!matching.isEmpty()) filtered.add(new CinemaShelf(row.name, matching));
+            }
+            status.setText(filtered.isEmpty()
+                    ? (query.isEmpty() ? "Agrega carpetas locales desde Podcasts (+)." : "No hay resultados.")
+                    : "Desliza para explorar tus colecciones");
+            shelves.setAdapter(new CinemaAdapter(activity, close, filtered, posters));
+        }
     }
 
     private static String stem(String name) {
@@ -247,14 +346,14 @@ public static void show(Activity a) {
             extends RecyclerView.Adapter<ShelfHolder> {
 
         private final Activity activity;
-        private final AlertDialog dialog;
+        private final Runnable close;
         private final List<CinemaShelf> rows;
         private final java.util.Map<Long, Uri> posters;
 
-        CinemaAdapter(Activity a, AlertDialog d, List<CinemaShelf> rows,
+        CinemaAdapter(Activity a, Runnable close, List<CinemaShelf> rows,
                 java.util.Map<Long, Uri> posters) {
             activity = a;
-            dialog = d;
+            this.close = close;
             this.rows = rows;
             this.posters = posters;
         }
@@ -290,7 +389,7 @@ public static void show(Activity a) {
             horizontal.setNestedScrollingEnabled(false);
 
             row.addView(horizontal,
-                new LinearLayout.LayoutParams(-1, dp(activity, 300)));
+                new LinearLayout.LayoutParams(-1, dp(activity, 330)));
 
             return new ShelfHolder(row, title, horizontal);
         }
@@ -300,7 +399,7 @@ public static void show(Activity a) {
             CinemaShelf shelf = rows.get(position);
             holder.title.setText(shelf.name + "  (" + shelf.items.size() + ")");
 
-            LibraryAdapter adapter = new LibraryAdapter(activity, dialog);
+            LibraryAdapter adapter = new LibraryAdapter(activity, close);
             adapter.posters = posters;
             holder.horizontal.setAdapter(adapter);
             adapter.replace(shelf.items);
@@ -329,14 +428,14 @@ public static void show(Activity a) {
             extends RecyclerView.Adapter<Card> {
 
         private final Activity activity;
-        private final AlertDialog dialog;
+        private final Runnable close;
         private final List<FeedItem> items = new ArrayList<>();
         private java.util.Map<Long, Uri> posters =
             java.util.Collections.emptyMap();
 
-        LibraryAdapter(Activity activity, AlertDialog dialog) {
+        LibraryAdapter(Activity activity, Runnable close) {
             this.activity = activity;
-            this.dialog = dialog;
+            this.close = close;
         }
 
         void replace(List<FeedItem> data) {
@@ -469,7 +568,8 @@ public static void show(Activity a) {
             card.details.setText((video ? "VIDEO" : "AUDIO")
                     + "  |  " + minutes + " min");
 
-            card.progress.setProgress(percent);
+            card.progress.setProgress(item.isPlayed() ? 100 : percent);
+            if (item.isPlayed()) card.details.append("  ·  VISTO");
 
             
             card.itemView.setOnLongClickListener(v -> {
@@ -486,13 +586,13 @@ public static void show(Activity a) {
                 intent.putExtra("rotti_media_id", media.getId());
 
 
-                dialog.dismiss();
+                close.run();
                 activity.startActivity(intent);
                 return true;
             });
 
             card.itemView.setOnClickListener(v -> {
-                dialog.dismiss();
+                close.run();
 
                 new MainActivityStarter(activity)
                         .withOpenEpisode(item.getId())
