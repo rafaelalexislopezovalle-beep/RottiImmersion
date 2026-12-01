@@ -37,7 +37,7 @@ public final class RottiScreenFragment extends Fragment {
         String mode = getArguments() == null ? HOME : getArguments().getString(MODE, HOME);
         LinearLayout root = new LinearLayout(a);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(0xff131313);
+        root.setBackgroundColor(0xff080808);
         ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
             v.setPadding(0, insets.getInsets(WindowInsetsCompat.Type.statusBars()).top, 0, 0);
             return insets;
@@ -45,9 +45,11 @@ public final class RottiScreenFragment extends Fragment {
         MaterialToolbar toolbar = new MaterialToolbar(a);
         toolbar.setTitle(IMMERSION.equals(mode) ? R.string.rotti_immersion
                 : CINEMA.equals(mode) ? R.string.rotti_cinema : R.string.rotti_brand);
-        toolbar.setTitleTextColor(0xffd5a45c);
+        toolbar.setTitleTextColor(0xffff7900);
+        toolbar.setSubtitle("ROTTI  •  1.4");
+        toolbar.setSubtitleTextColor(0xff999999);
         toolbar.setNavigationIconTint(Color.WHITE);
-        toolbar.setBackgroundColor(0xff131313);
+        toolbar.setBackgroundColor(0xff080808);
         int height = Math.round(56 * getResources().getDisplayMetrics().density);
         root.addView(toolbar, new LinearLayout.LayoutParams(-1, height));
         a.setupToolbarToggle(toolbar, false);
