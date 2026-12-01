@@ -8,4 +8,6 @@
     <string name="rotti_podcasts" translatable="false">Podcasts</string>
     <string name="rotti_immersion" translatable="false">Inmersión</string>
     <string name="rotti_legacy_home" translatable="false">Inicio de podcasts</string>
+    <string name="rotti_home_label" translatable="false">Inicio</string>
+    <string name="rotti_more_label" translatable="false">Más</string>
 </resources>
