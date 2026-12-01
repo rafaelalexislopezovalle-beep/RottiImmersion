@@ -45,18 +45,20 @@ public class BottomNavigation {
     }
 
     public void buildMenu() {
-        List<String> drawerItems = UserPreferences.getVisibleDrawerItemOrder();
-        drawerItems.remove(NavListAdapter.SUBSCRIPTION_LIST_TAG);
-
         Menu menu = bottomNavigationView.getMenu();
         menu.clear();
-        int maxItems = Math.min(5, bottomNavigationView.getMaxItemCount());
-        for (int i = 0; i < drawerItems.size() && i < maxItems - 1; i++) {
-            String tag = drawerItems.get(i);
-            MenuItem item = menu.add(0, NavigationNames.getBottomNavigationItemId(tag),
-                    0, context.getString(NavigationNames.getShortLabel(tag)));
-            item.setIcon(NavigationNames.getDrawable(tag));
-        }
+        menu.add(0, R.id.bottom_navigation_home, 0, R.string.home_label_short).setIcon(R.drawable.ic_home);
+        menu.add(0, R.id.rotti_nav_cinema, 0, R.string.rotti_cinema).setIcon(R.drawable.rotti_ic_cinema);
+        menu.add(0, R.id.bottom_navigation_subscriptions, 0, R.string.rotti_podcasts).setIcon(R.drawable.ic_subscriptions);
+        menu.add(0, R.id.rotti_nav_immersion, 0, R.string.rotti_immersion).setIcon(R.drawable.ic_chart_box);
+        android.content.res.ColorStateList tint = new android.content.res.ColorStateList(
+                new int[][]{new int[]{android.R.attr.state_checked}, new int[]{}},
+                new int[]{0xffd5a45c, 0xffbdbdbd});
+        bottomNavigationView.setBackgroundColor(0xff151515);
+        bottomNavigationView.setItemIconTintList(tint);
+        bottomNavigationView.setItemTextColor(tint);
+        bottomNavigationView.setItemActiveIndicatorColor(
+                android.content.res.ColorStateList.valueOf(0xff3b2d1d));
         MenuItem moreItem = menu.add(0, R.id.bottom_navigation_more, 0, context.getString(R.string.overflow_more));
         moreItem.setIcon(R.drawable.dots_vertical);
         bottomNavigationView.setOnItemSelectedListener(bottomItemSelectedListener);
@@ -98,9 +100,11 @@ public class BottomNavigation {
         drawerItems.remove(NavListAdapter.SUBSCRIPTION_LIST_TAG);
 
         final List<MenuItem> popupMenuItems = new ArrayList<>();
-        int maxItems = Math.min(5, bottomNavigationView.getMaxItemCount());
-        for (int i = maxItems - 1; i < drawerItems.size(); i++) {
-            String tag = drawerItems.get(i);
+        MenuItem legacy = new MenuBuilder(context).add(0, R.id.rotti_nav_legacy_home, 0, R.string.rotti_legacy_home);
+        legacy.setIcon(R.drawable.ic_home);
+        popupMenuItems.add(legacy);
+        for (String tag : drawerItems) {
+            if (bottomNavigationView.getMenu().findItem(NavigationNames.getBottomNavigationItemId(tag)) != null) continue;
             MenuItem item = new MenuBuilder(context).add(0, NavigationNames.getBottomNavigationItemId(tag),
                     0, context.getString(NavigationNames.getLabel(tag)));
             item.setIcon(NavigationNames.getDrawable(tag));
