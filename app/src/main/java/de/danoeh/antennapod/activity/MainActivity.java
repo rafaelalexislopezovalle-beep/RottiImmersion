@@ -120,12 +120,12 @@ public class MainActivity extends CastEnabledActivity implements NavigationToolb
     @Override
     public void onCreate(Bundle savedInstanceState) {
         SharedPreferences rottiUi = getSharedPreferences("rotti_immersion", MODE_PRIVATE);
-        boolean firstRottiShell = !rottiUi.getBoolean("rotti_shell_v12", false);
+        boolean firstRottiShell = !rottiUi.getBoolean("rotti_shell_v14", false);
         if (firstRottiShell) {
-            UserPreferences.setTheme(UserPreferences.ThemePreference.DARK);
+            UserPreferences.applyRottiAppearance();
             UserPreferences.setDefaultPage(HomeFragment.TAG);
             UserPreferences.setBottomNavigationEnabled(true);
-            rottiUi.edit().putBoolean("rotti_shell_v12", true).apply();
+            rottiUi.edit().putBoolean("rotti_shell_v14", true).apply();
         }
         lastTheme = ThemeSwitcher.getNoTitleTheme(this);
         setTheme(lastTheme);
