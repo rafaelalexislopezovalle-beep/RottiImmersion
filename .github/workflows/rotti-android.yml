@@ -115,4 +115,5 @@ jobs:
       - name: Download link
         env:
           APK_URL: ${{ steps.apk.outputs.artifact-url }}
-        run: printf '### RottiImmersion: APK signed and verified\n\n[Download APK (ZIP)](%s)\n' "$APK_URL" >> "$GITHUB_STEP_SUMMARY"
+        run: |
+          printf '### RottiImmersion: APK signed and verified\n\n[Download APK (ZIP)](%s)\n' "$APK_URL" >> "$GITHUB_STEP_SUMMARY"
