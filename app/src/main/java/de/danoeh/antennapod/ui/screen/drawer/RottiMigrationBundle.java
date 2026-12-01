@@ -110,7 +110,7 @@ public final class RottiMigrationBundle {
             int version = root.getInt("version");
 
             if (!"RottiImmersion".equals(root.getString("format"))
-                    || version < 1 || version > 3) {
+                    || version < 1 || version > 4) {
                 throw new IOException("Estadisticas incompatibles");
             }
 
