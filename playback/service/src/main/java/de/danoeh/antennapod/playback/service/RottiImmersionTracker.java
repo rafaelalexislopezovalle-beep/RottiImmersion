@@ -270,7 +270,7 @@ public void setContent(de.danoeh.antennapod.model.feed.FeedMedia media) {
         if (playing) {
             last = SystemClock.elapsedRealtime();
             screenOn = power != null && power.isInteractive();
-        videoVisible = RottiClassification.isVideoVisible();
+            videoVisible = RottiClassification.isVideoVisible();
             handler.postDelayed(tick, 2000);
         }
     }
