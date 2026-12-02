@@ -31,18 +31,18 @@ import java.util.concurrent.Executors;
 
 public final class RottiLibrary {
 
-    private static final int ORANGE = Color.rgb(255, 121, 0);
-    private static final int DARK = Color.rgb(10, 10, 10);
+    private static final int ORANGE = Color.rgb(255, 122, 0);
+    private static final int DARK = Color.rgb(11, 11, 11);
 
     private static Button action(Activity a, String label, boolean primary) {
         Button button = new Button(a);
         button.setText(label);
         button.setAllCaps(false);
-        button.setTextColor(primary ? Color.BLACK : Color.WHITE);
+        button.setTextColor(primary ? Color.BLACK : 0xfff5f5f5);
         button.setTextSize(14);
         button.setTypeface(null, android.graphics.Typeface.BOLD);
         button.setBackgroundTintList(null);
-        button.setBackground(background(a, primary ? ORANGE : 0xff303030));
+        button.setBackground(background(a, primary ? ORANGE : 0xff222222));
         button.setMinHeight(dp(a, 48));
         button.setPadding(dp(a, 12), 0, dp(a, 12), 0);
         return button;
@@ -75,7 +75,7 @@ public final class RottiLibrary {
         FeedMedia media = item.getMedia();
         boolean video = media.getMediaType() == MediaType.VIDEO;
         int icon = video ? android.R.drawable.ic_media_play : android.R.drawable.ic_lock_silent_mode_off;
-        cover.setBackgroundColor(0xff292929);
+        cover.setBackgroundColor(0xff222222);
         Glide.with(cover).clear(cover);
         Uri poster = posters.get(item.getId());
         if (poster != null) {
@@ -148,7 +148,7 @@ public static void show(Activity a) {
                 LinearLayout goal = new LinearLayout(a);
                 goal.setOrientation(VERTICAL);
                 goal.setPadding(dp(a, 16), dp(a, 12), dp(a, 16), dp(a, 12));
-                goal.setBackground(background(a, 0xff181818));
+                goal.setBackground(background(a, 0xff1a1a1a));
                 TextView label = new TextView(a);
                 label.setText("HOY  ·  META DE INMERSIÓN   ›");
                 label.setLetterSpacing(0.10f);
@@ -156,7 +156,7 @@ public static void show(Activity a) {
                 label.setTextSize(12);
                 goal.addView(label);
                 goalText = new TextView(a);
-                goalText.setTextColor(Color.WHITE);
+                goalText.setTextColor(0xfff5f5f5);
                 goalText.setTextSize(22);
                 goalText.setTypeface(null, android.graphics.Typeface.BOLD);
                 goal.addView(goalText);
@@ -180,7 +180,7 @@ public static void show(Activity a) {
             }
             TextView subtitle = new TextView(a);
             subtitle.setText("MIS COLECCIONES");
-            subtitle.setTextColor(0xffbdbdbd);
+            subtitle.setTextColor(0xffb8b8b8);
             subtitle.setTextSize(12);
             subtitle.setLetterSpacing(0.12f);
             subtitle.setTypeface(null, android.graphics.Typeface.BOLD);
@@ -193,9 +193,9 @@ public static void show(Activity a) {
             search.setSingleLine(true);
             search.setTextSize(15);
             search.setHint("Buscar en mis colecciones");
-            search.setTextColor(Color.WHITE);
-            search.setHintTextColor(0xffbdbdbd);
-            search.setBackground(background(a, 0xff171717));
+            search.setTextColor(0xfff5f5f5);
+            search.setHintTextColor(0xffb8b8b8);
+            search.setBackground(background(a, 0xff1a1a1a));
             search.setPadding(dp(a, 12), 0, dp(a, 12), 0);
             LinearLayout.LayoutParams searchParams = new LinearLayout.LayoutParams(0, dp(a, 48), 1);
             searchParams.setMarginEnd(dp(a, 8));
@@ -205,7 +205,7 @@ public static void show(Activity a) {
             refresh.setTextSize(22);
             refresh.setAllCaps(false);
             refresh.setTextColor(ORANGE);
-            refresh.setBackground(background(a, 0xff242424));
+            refresh.setBackground(background(a, 0xff222222));
             refresh.setContentDescription("Actualizar biblioteca");
             refresh.setOnClickListener(v -> refresh());
             controls.addView(refresh, new LinearLayout.LayoutParams(dp(a, 48), dp(a, 48)));
@@ -225,8 +225,8 @@ public static void show(Activity a) {
                 chip.setOnClickListener(v -> {
                     filter = index;
                     for (int j = 0; j < filters.length; j++) {
-                        filters[j].setTextColor(j == filter ? Color.BLACK : Color.WHITE);
-                        filters[j].setBackground(background(a, j == filter ? ORANGE : 0xff303030));
+                        filters[j].setTextColor(j == filter ? Color.BLACK : 0xfff5f5f5);
+                        filters[j].setBackground(background(a, j == filter ? ORANGE : 0xff222222));
                     }
                     renderRows();
                 });
@@ -234,7 +234,7 @@ public static void show(Activity a) {
             strip.addView(chips);
             addView(strip);
             status = new TextView(a);
-            status.setTextColor(Color.LTGRAY);
+            status.setTextColor(0xffb8b8b8);
             status.setText("Cargando biblioteca...");
             status.setTextSize(13);
             addView(status);
@@ -549,7 +549,7 @@ public static void show(Activity a) {
             RecyclerView.LayoutParams lp = new RecyclerView.LayoutParams(-1, dp(activity, 300));
             lp.setMargins(0, dp(activity, 8), 0, dp(activity, 8));
             frame.setLayoutParams(lp);
-            frame.setBackground(background(activity, 0xff1c1c1c));
+            frame.setBackground(background(activity, 0xff1a1a1a));
             frame.setClipToOutline(true);
             ImageView image = new ImageView(activity);
             image.setScaleType(ImageView.ScaleType.CENTER_CROP);
@@ -571,7 +571,7 @@ public static void show(Activity a) {
             eyebrow.setTypeface(null, android.graphics.Typeface.BOLD);
             overlay.addView(eyebrow);
             TextView title = new TextView(activity);
-            title.setTextColor(Color.WHITE);
+            title.setTextColor(0xfff5f5f5);
             title.setTextSize(26);
             title.setTypeface(null, android.graphics.Typeface.BOLD);
             title.setMaxLines(2);
@@ -601,7 +601,7 @@ public static void show(Activity a) {
             row.setLayoutParams(new RecyclerView.LayoutParams(-1, -2));
 
             TextView title = new TextView(activity);
-            title.setTextColor(Color.WHITE);
+            title.setTextColor(0xfff5f5f5);
             title.setTextSize(20);
             title.setTypeface(null, android.graphics.Typeface.BOLD);
             title.setPadding(dp(activity, 5), 0, 0, dp(activity, 8));
@@ -701,7 +701,7 @@ public static void show(Activity a) {
             card.setOrientation(LinearLayout.VERTICAL);
             card.setPadding(0, 0, 0, dp(activity, 6));
 
-            card.setBackground(background(activity, 0xff171717));
+            card.setBackground(background(activity, 0xff1a1a1a));
             card.setClipToOutline(true);
 
             RecyclerView.LayoutParams lp =
@@ -718,7 +718,7 @@ public static void show(Activity a) {
                     -1, dp(activity, 180)));
 
             TextView title = new TextView(activity);
-            title.setTextColor(Color.WHITE);
+            title.setTextColor(0xfff5f5f5);
             title.setTextSize(14);
             title.setTypeface(null, android.graphics.Typeface.BOLD);
             title.setMaxLines(2);

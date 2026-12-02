@@ -16,7 +16,7 @@ import de.danoeh.antennapod.playback.service.RottiClassification;
 
 public final class RottiImmersionPanel {
 
-    private static final int ORANGE = Color.rgb(255, 121, 0);
+    private static final int ORANGE = Color.rgb(255, 122, 0);
 
     @android.annotation.SuppressLint("ViewConstructor")
     private static final class WeeklyChart extends android.view.View {
@@ -53,14 +53,14 @@ public final class RottiImmersionPanel {
             for (int i = 0; i < 7; i++) {
                 float x = (i + 0.5f) * slot;
                 rect.set(x - width / 2, bottom - height, x + width / 2, bottom);
-                paint.setColor(0xff393939);
+                paint.setColor(0xff2a2a2a);
                 canvas.drawRoundRect(rect, radius, radius, paint);
                 if (ratios[i] > 0) {
                     rect.top = bottom - height * ratios[i];
-                    paint.setColor(i == 6 ? ORANGE : 0xffb64d12);
+                    paint.setColor(i == 6 ? ORANGE : 0xffe86e00);
                     canvas.drawRoundRect(rect, radius, radius, paint);
                 }
-                paint.setColor(0xffbdbdbd);
+                paint.setColor(0xffb8b8b8);
                 if (days[i] != null) canvas.drawText(days[i], x, getHeight() - dp(getContext(), 7), paint);
             }
         }
@@ -94,14 +94,14 @@ public final class RottiImmersionPanel {
             paint.setStyle(android.graphics.Paint.Style.STROKE);
             paint.setStrokeWidth(stroke);
             paint.setStrokeCap(android.graphics.Paint.Cap.ROUND);
-            paint.setColor(0xff353535);
+            paint.setColor(0xff2a2a2a);
             canvas.drawCircle(cx, cy, radius, paint);
             paint.setColor(ORANGE);
             if (fraction > 0) canvas.drawArc(arc, -90, 360 * fraction, false, paint);
             paint.setStyle(android.graphics.Paint.Style.FILL);
             paint.setTextAlign(android.graphics.Paint.Align.CENTER);
             paint.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.BOLD));
-            paint.setColor(Color.WHITE);
+            paint.setColor(0xfff5f5f5);
             paint.setTextSize(dp(getContext(), 24));
             if (paint.measureText(amount) > radius * 1.6f && radius > 0) {
                 paint.setTextSize(dp(getContext(), 24) * radius * 1.6f / paint.measureText(amount));
@@ -109,7 +109,7 @@ public final class RottiImmersionPanel {
             canvas.drawText(amount, cx, cy + dp(getContext(), 3), paint);
             paint.setTypeface(android.graphics.Typeface.DEFAULT);
             paint.setTextSize(dp(getContext(), 12));
-            paint.setColor(0xffcccccc);
+            paint.setColor(0xffb8b8b8);
             canvas.drawText("META " + target, cx, cy + dp(getContext(), 24), paint);
         }
     }
@@ -123,11 +123,11 @@ public final class RottiImmersionPanel {
             row.setGravity(android.view.Gravity.CENTER_VERTICAL);
             TextView name = new TextView(c);
             name.setText(label);
-            name.setTextColor(0xffeeeeee);
+            name.setTextColor(0xfff5f5f5);
             name.setTextSize(14);
             row.addView(name, new LinearLayout.LayoutParams(0, -2, 1));
             value = new TextView(c);
-            value.setTextColor(Color.WHITE);
+            value.setTextColor(0xfff5f5f5);
             value.setTextSize(14);
             value.setTypeface(null, android.graphics.Typeface.BOLD);
             row.addView(value);
@@ -137,7 +137,7 @@ public final class RottiImmersionPanel {
             bar = new ProgressBar(c, null, android.R.attr.progressBarStyleHorizontal);
             bar.setMax(1000);
             bar.setProgressTintList(ColorStateList.valueOf(ORANGE));
-            bar.setProgressBackgroundTintList(ColorStateList.valueOf(0xff353535));
+            bar.setProgressBackgroundTintList(ColorStateList.valueOf(0xff2a2a2a));
             parent.addView(bar, new LinearLayout.LayoutParams(-1, dp(c, 5)));
         }
 
@@ -199,7 +199,7 @@ public final class RottiImmersionPanel {
         LinearLayout box = new LinearLayout(c);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(dp(c, 16), dp(c, 12), dp(c, 16), dp(c, 12));
-        box.setBackground(bg(c, 0xff171717, 16));
+        box.setBackground(bg(c, 0xff1a1a1a, 16));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
         lp.setMargins(0, dp(c, 8), 0, dp(c, 8));
         parent.addView(box, lp);
@@ -215,10 +215,10 @@ public final class RottiImmersionPanel {
 
     private static void styleButton(Context c, Button button) {
         button.setAllCaps(false);
-        button.setTextColor(0xffeeeeee);
+        button.setTextColor(0xfff5f5f5);
         button.setTextSize(15);
         button.setBackgroundTintList(null);
-        button.setBackground(bg(c, 0xff292929, 12));
+        button.setBackground(bg(c, 0xff222222, 12));
         button.setMinHeight(dp(c, 48));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
         lp.setMargins(0, dp(c, 4), 0, dp(c, 4));
@@ -308,7 +308,7 @@ public final class RottiImmersionPanel {
     private static TextView text(Context c, LinearLayout box, int size) {
         TextView t = new TextView(c);
         t.setTextSize(size);
-        t.setTextColor(Color.WHITE);
+        t.setTextColor(0xfff5f5f5);
         t.setPadding(0, dp(c, 4), 0, dp(c, 4));
         box.addView(t);
         return t;
@@ -344,7 +344,7 @@ public final class RottiImmersionPanel {
 
         ScrollView scroll = new ScrollView(c);
         scroll.setFillViewport(true);
-        scroll.setBackgroundColor(0xff080808);
+        scroll.setBackgroundColor(0xff0b0b0b);
         LinearLayout box = new LinearLayout(c);
         box.setOrientation(LinearLayout.VERTICAL);
         int pad = Math.round(20 * c.getResources()
@@ -356,7 +356,7 @@ public final class RottiImmersionPanel {
         intro.setTextSize(28);
         TextView subtitle = text(c, box, 13);
         subtitle.setText("Cada minuto cuenta  ·  Inmersión sin límites");
-        subtitle.setTextColor(0xffbdbdbd);
+        subtitle.setTextColor(0xffb8b8b8);
 
         LinearLayout daily = card(c, box);
         TextView dailyTitle = heading(c, daily, "HOY");
@@ -366,7 +366,7 @@ public final class RottiImmersionPanel {
         daily.addView(ring, new LinearLayout.LayoutParams(-1, dp(c, 178)));
         TextView remaining = text(c, daily, 16);
         remaining.setGravity(android.view.Gravity.CENTER);
-        remaining.setTextColor(0xffeeeeee);
+        remaining.setTextColor(0xfff5f5f5);
         Button goal = new Button(c);
         goal.setText("Cambiar meta diaria");
         daily.addView(goal);
@@ -403,8 +403,8 @@ public final class RottiImmersionPanel {
             tab.setMinWidth(0);
             tab.setMinimumWidth(0);
             tab.setBackgroundTintList(null);
-            tab.setTextColor(i == 0 ? Color.BLACK : Color.WHITE);
-            tab.setBackground(bg(c, i == 0 ? ORANGE : 0xff242424, 10));
+            tab.setTextColor(i == 0 ? Color.BLACK : 0xfff5f5f5);
+            tab.setBackground(bg(c, i == 0 ? ORANGE : 0xff222222, 10));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(c, 44), 1);
             if (i != 0) lp.setMarginStart(dp(c, 5));
             periodRow.addView(tab, lp);
@@ -412,8 +412,8 @@ public final class RottiImmersionPanel {
             tab.setOnClickListener(v -> {
                 periodSelection[0] = selected;
                 for (int j = 0; j < periodButtons.length; j++) {
-                    periodButtons[j].setTextColor(j == selected ? Color.BLACK : Color.WHITE);
-                    periodButtons[j].setBackground(bg(c, j == selected ? ORANGE : 0xff242424, 10));
+                    periodButtons[j].setTextColor(j == selected ? Color.BLACK : 0xfff5f5f5);
+                    periodButtons[j].setBackground(bg(c, j == selected ? ORANGE : 0xff222222, 10));
                 }
             });
         }
@@ -442,7 +442,7 @@ public final class RottiImmersionPanel {
         heading(c, classified, "Desglose detallado");
         TextView legend = text(c, classified, 12);
         legend.setText("Elige una dimensión. No sumes dimensiones entre sí: son las mismas horas. Pantalla encendida no garantiza atención ni vídeo visible.");
-        legend.setTextColor(0xffbdbdbd);
+        legend.setTextColor(0xffb8b8b8);
         Spinner axis = new Spinner(c);
         axis.setAdapter(new ArrayAdapter<>(c, android.R.layout.simple_spinner_dropdown_item,
                 RottiClassification.LABELS));
@@ -462,7 +462,7 @@ public final class RottiImmersionPanel {
         summary.addView(weekChart, new LinearLayout.LayoutParams(-1, dp(c, 132)));
         TextView totals = text(c, summary, 15);
         TextView records = text(c, summary, 14);
-        records.setTextColor(0xffcccccc);
+        records.setTextColor(0xffb8b8b8);
 
         LinearLayout milestone = card(c, box);
         heading(c, milestone, "Tu camino a miles de horas");
@@ -480,7 +480,7 @@ public final class RottiImmersionPanel {
         TextView collectionStats = text(c, libraryStats, 15);
         TextView collectionNote = text(c, libraryStats, 12);
         collectionNote.setText("Incluye títulos ya eliminados del dispositivo si fueron registrados.");
-        collectionNote.setTextColor(0xffbdbdbd);
+        collectionNote.setTextColor(0xffb8b8b8);
 
         LinearLayout languageGoals = card(c, box);
         heading(c, languageGoals, "Metas por idioma");
@@ -517,9 +517,9 @@ public final class RottiImmersionPanel {
         androidx.appcompat.widget.SwitchCompat repeat = new androidx.appcompat.widget.SwitchCompat(c);
         repeat.setText("Repetición automática");
         repeat.setThumbTintList(new ColorStateList(new int[][]{{android.R.attr.state_checked}, {}},
-                new int[]{ORANGE, 0xffbbbbbb}));
+                new int[]{ORANGE, 0xffb8b8b8}));
         repeat.setTextSize(16);
-        repeat.setTextColor(Color.WHITE);
+        repeat.setTextColor(0xfff5f5f5);
         repeat.setPadding(0, 16, 0, 16);
         repeat.setChecked(p.getBoolean("repeat_enabled", false));
 

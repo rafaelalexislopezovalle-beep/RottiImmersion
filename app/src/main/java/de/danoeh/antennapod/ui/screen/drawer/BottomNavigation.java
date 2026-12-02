@@ -53,12 +53,12 @@ public class BottomNavigation {
         menu.add(0, R.id.rotti_nav_immersion, 0, R.string.rotti_immersion).setIcon(R.drawable.ic_chart_box);
         android.content.res.ColorStateList tint = new android.content.res.ColorStateList(
                 new int[][]{new int[]{android.R.attr.state_checked}, new int[]{}},
-                new int[]{0xffff7900, 0xffbdbdbd});
-        bottomNavigationView.setBackgroundColor(0xff080808);
+                new int[]{0xffff7a00, 0xffb8b8b8});
+        bottomNavigationView.setBackgroundColor(0xff121212);
         bottomNavigationView.setItemIconTintList(tint);
         bottomNavigationView.setItemTextColor(tint);
         bottomNavigationView.setItemActiveIndicatorColor(
-                android.content.res.ColorStateList.valueOf(0xff321800));
+                android.content.res.ColorStateList.valueOf(0xff2a2a2a));
         MenuItem moreItem = menu.add(0, R.id.bottom_navigation_more, 0, context.getString(R.string.rotti_more_label));
         moreItem.setIcon(R.drawable.dots_vertical);
         bottomNavigationView.setOnItemSelectedListener(bottomItemSelectedListener);

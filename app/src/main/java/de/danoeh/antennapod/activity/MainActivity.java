@@ -127,6 +127,11 @@ public class MainActivity extends CastEnabledActivity implements NavigationToolb
             UserPreferences.setBottomNavigationEnabled(true);
             rottiUi.edit().putBoolean("rotti_shell_v14", true).apply();
         }
+        // Apply appearance only, without resetting playback or library settings.
+        if (!rottiUi.getBoolean("rotti_palette_v142", false)) {
+            UserPreferences.applyRottiAppearance();
+            rottiUi.edit().putBoolean("rotti_palette_v142", true).apply();
+        }
         lastTheme = ThemeSwitcher.getNoTitleTheme(this);
         setTheme(lastTheme);
         if (savedInstanceState != null) {

@@ -45,7 +45,7 @@ public final class RottiConvertActivity extends Activity {
         TextView title = new TextView(this);
         title.setText("RottiImmersion - MP3");
         title.setTextSize(26);
-        title.setTextColor(Color.rgb(213,164,92));
+        title.setTextColor(Color.rgb(255, 122, 0));
         root.addView(title);
 
         status = new TextView(this);

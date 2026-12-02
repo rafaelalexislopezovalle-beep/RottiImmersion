@@ -11,7 +11,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="ROTTI IMMERSION"
-        android:textColor="#FF7900"
+        android:textColor="#FF7A00"
         android:textStyle="bold"
         android:textSize="12sp"/>
 
@@ -19,7 +19,7 @@
         android:id="@+id/rotti_widget_total"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:textColor="#FFFFFF"
+        android:textColor="#F5F5F5"
         android:textSize="20sp"
         android:textStyle="bold"/>
 
@@ -28,14 +28,14 @@
         style="@android:style/Widget.ProgressBar.Horizontal"
         android:layout_width="match_parent"
         android:layout_height="12dp"
-        android:progressTint="#FF7900"
+        android:progressTint="#FF7A00"
         android:max="100"/>
 
     <TextView
         android:id="@+id/rotti_widget_remaining"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:textColor="#FF7900"
+        android:textColor="#FF7A00"
         android:textSize="13sp"/>
 
 </LinearLayout>
