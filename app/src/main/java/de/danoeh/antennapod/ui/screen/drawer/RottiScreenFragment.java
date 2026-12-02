@@ -46,7 +46,7 @@ public final class RottiScreenFragment extends Fragment {
         toolbar.setTitle(IMMERSION.equals(mode) ? R.string.rotti_immersion
                 : CINEMA.equals(mode) ? R.string.rotti_cinema : R.string.rotti_brand);
         toolbar.setTitleTextColor(0xffff7900);
-        toolbar.setSubtitle("ROTTI  •  1.4");
+        toolbar.setSubtitle("ROTTI  •  1.4.1");
         toolbar.setSubtitleTextColor(0xff999999);
         toolbar.setNavigationIconTint(Color.WHITE);
         toolbar.setBackgroundColor(0xff080808);

@@ -1,17 +1,4 @@
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp" android:height="108dp"
-    android:viewportWidth="108" android:viewportHeight="108">
-
-    <path android:fillColor="#AA7940" android:pathData="M24,33 L37,24 L54,20 L71,24 L84,33 L82,63 L72,81 L54,90 L36,81 L26,63 Z"/>
-    <path android:fillColor="#171717" android:pathData="M26,34 L39,28 L54,25 L69,28 L82,34 L78,63 L69,78 L54,85 L39,78 L30,63 Z"/>
-    <path android:fillColor="#292929" android:pathData="M27,32 L17,35 L20,61 L32,66 L37,36 Z"/>
-    <path android:fillColor="#292929" android:pathData="M81,32 L91,35 L88,61 L76,66 L71,36 Z"/>
-    <path android:fillColor="#C58D4E" android:pathData="M34,45 L44,40 L49,46 L43,50 L34,50 Z"/>
-    <path android:fillColor="#C58D4E" android:pathData="M74,45 L64,40 L59,46 L65,50 L74,50 Z"/>
-    <path android:fillColor="#C58D4E" android:pathData="M34,60 L44,55 L49,65 L45,78 L37,71 Z"/>
-    <path android:fillColor="#C58D4E" android:pathData="M74,60 L64,55 L59,65 L63,78 L71,71 Z"/>
-    <path android:fillColor="#82562F" android:pathData="M43,69 Q54,61 65,69 L63,80 Q54,86 45,80 Z"/>
-    <path android:fillColor="#080808" android:pathData="M45,59 Q54,55 63,59 L61,65 L54,69 L47,65 Z"/>
-    <path android:fillColor="#E8B768" android:pathData="M38,52 L45,51 L43,55 L39,55 Z"/>
-    <path android:fillColor="#E8B768" android:pathData="M70,52 L63,51 L65,55 L69,55 Z"/>
-</vector>
+<?xml version="1.0" encoding="utf-8"?>
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/rotti_launcher_art"
+    android:inset="18%" />
