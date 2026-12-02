@@ -32,6 +32,14 @@ jobs:
           packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
       - name: Compile, unit tests and lint
         run: bash ./gradlew :app:assembleFreeDebug :app:testFreeDebugUnitTest :app:lintFreeDebug --no-daemon --max-workers=2 --console=plain
+      - name: Show complete Android lint diagnostics on failure
+        if: failure()
+        shell: bash
+        run: |
+          report=app/build/intermediates/lint_intermediate_text_report/freeDebug/lintReportFreeDebug/lint-results-freeDebug.txt
+          if [ -f "$report" ]; then
+            grep -A 5 -B 1 'Error:' "$report" || true
+          fi
       - name: Stage APK
         shell: bash
         run: |
